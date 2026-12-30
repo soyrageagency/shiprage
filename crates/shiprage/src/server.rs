@@ -680,15 +680,15 @@ fn word(source: &str, short: &[&str], next: &mut bool) -> String {
             return format!("{q}{}{q}", text(inner, short, next));
         }
     }
+    if let Some(option) = short.iter().find(|o| source.starts_with(**o)) {
+        *next = source.len() == option.len();
+        return if *next { source.into() } else { format!("{option}{HIDDEN}") };
+    }
     // `-sup value`: several short options together, the last one with the secret.
     let joined = source.len() > 2 && source.starts_with('-') && !source.starts_with("--");
     if joined && source[1..].chars().all(char::is_alphabetic) && short.iter().any(|o| source.ends_with(&o[1..])) {
         *next = true;
         return source.into();
-    }
-    if let Some(option) = short.iter().find(|o| source.starts_with(**o)) {
-        *next = source.len() == option.len();
-        return if *next { source.into() } else { format!("{option}{HIDDEN}") };
     }
     let mut source = source.to_string();
     if let Some((scheme, rest)) = source.split_once("://") {
@@ -1002,6 +1002,7 @@ mod tests {
             ("curl --user me:hunter2 a.b", "curl --user *** a.b"),
             ("curl --proxy-user=me:hunter2 a.b", "curl --proxy-user=*** a.b"),
             ("curl -su me:hunter2 a.b", "curl -su *** a.b"),
+            ("mysql -psecretp shop", "mysql -p*** shop"),
         ] {
             assert_eq!(mask(&words(command)), seen);
         }

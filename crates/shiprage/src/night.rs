@@ -92,7 +92,7 @@ impl Watch {
     fn start() -> Result<Self> {
         let home = crate::home()?;
         std::fs::create_dir_all(&home)?;
-        let watch = Self(home.join("night"));
+        let watch = Self(home.join(format!("night-{}", std::process::id())));
         watch.beat()?;
         Ok(watch)
     }
@@ -111,12 +111,24 @@ impl Drop for Watch {
 /// Is night work going on? Then nobody is there to approve, launch or open a server. A file that has not been
 /// written for two minutes was left by a computer that went off.
 pub fn working() -> bool {
-    let recent = |file: PathBuf| {
-        let age = std::fs::metadata(file).ok()?.modified().ok()?.elapsed().unwrap_or_default();
-        Some(age < Duration::from_secs(120))
-    };
-    std::env::var_os("SHIPRAGE_NIGHT").is_some()
-        || crate::home().ok().and_then(|h| recent(h.join("night"))).unwrap_or(false)
+    // Not knowing counts as night.
+    std::env::var_os("SHIPRAGE_NIGHT").is_some() || crate::home().map_or(true, |home| marked(&home))
+}
+
+fn marked(home: &Path) -> bool {
+    let Ok(files) = std::fs::read_dir(home) else { return false };
+    files.flatten().filter(|f| f.file_name().to_string_lossy().starts_with("night-")).any(|f| {
+        let written = f.metadata().and_then(|m| m.modified());
+        written.map_or(true, |t| t.elapsed().unwrap_or_default() < Duration::from_secs(120))
+    })
+}
+
+/// No session outlives the run that watches it, however the run ends.
+impl Drop for Running {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
 }
 
 pub fn run(studio: &Studio, opt: &Options, mut say: impl FnMut(&str)) -> Result<PathBuf> {
@@ -240,6 +252,21 @@ fn tail(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_run_does_not_hide_another() {
+        let home = std::env::temp_dir().join(format!("shiprage-test-marks-{}", std::process::id()));
+        std::fs::create_dir_all(&home).unwrap();
+        assert!(!marked(&home));
+        let (first, second) = (Watch(home.join("night-1")), Watch(home.join("night-2")));
+        first.beat().unwrap();
+        second.beat().unwrap();
+        drop(first);
+        assert!(marked(&home));
+        drop(second);
+        assert!(!marked(&home));
+        std::fs::remove_dir_all(&home).unwrap();
+    }
 
     #[test]
     fn only_does_what_a_person_has_decided() {

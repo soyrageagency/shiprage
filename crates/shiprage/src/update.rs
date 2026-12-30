@@ -138,8 +138,11 @@ pub fn install(state: &State) -> Result<()> {
     } else {
         ("install.sh", include_str!("../../../install.sh"))
     };
-    let work = std::env::temp_dir().join(format!("shiprage-update-{}", std::process::id()));
-    std::fs::create_dir_all(&work)?;
+    // In the person's own folder: in a shared one, somebody else could put another script in its place.
+    let home = crate::home()?;
+    std::fs::create_dir_all(&home)?;
+    let work = home.join(format!("update-{}-{}", std::process::id(), now()));
+    std::fs::create_dir(&work)?;
     let file = work.join(name);
     std::fs::write(&file, script)?;
     // Windows does not let a program that is running be replaced, but it can be renamed.
