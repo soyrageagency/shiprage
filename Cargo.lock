@@ -2053,8 +2053,10 @@ dependencies = [
  "resvg",
  "serde",
  "serde_json",
+ "signal-hook",
  "tokio",
  "url",
+ "windows-sys 0.61.2",
  "zip",
 ]
 

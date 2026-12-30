@@ -672,8 +672,15 @@ fn text(source: &str, short: &[&str], next: &mut bool) -> String {
 fn word(source: &str, short: &[&str], next: &mut bool) -> String {
     if std::mem::take(next) {
         // `Authorization: Bearer <token>`: the secret is one word further.
-        *next = ["bearer", "basic", "token"].contains(&source.to_lowercase().as_str());
-        return if *next { source.into() } else { HIDDEN.into() };
+        if ["bearer", "basic", "token"].contains(&source.to_lowercase().as_str()) {
+            *next = true;
+            return source.into();
+        }
+        // What is hidden here may be an option with a secret of its own after it.
+        if source.starts_with('-') {
+            word(source, short, next);
+        }
+        return HIDDEN.into();
     }
     for q in ['"', '\''] {
         if let Some(inner) = source.strip_prefix(q).and_then(|s| s.strip_suffix(q)).filter(|s| !s.contains(q)) {
@@ -1006,6 +1013,7 @@ mod tests {
             ("curl --proxy-user=me:hunter2 a.b", "curl --proxy-user=*** a.b"),
             ("curl -su me:hunter2 a.b", "curl -su *** a.b"),
             ("mysql -psecretp shop", "mysql -p*** ***"),
+            ("mysqldump -psecretp --password hunter2 shop", "mysqldump -p*** *** *** shop"),
             ("openssl version; curl -ku me:hunter2 a.b", "openssl 'version;' curl -k*** *** a.b"),
         ] {
             assert_eq!(mask(&words(command)), seen);

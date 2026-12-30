@@ -8,6 +8,8 @@ use std::collections::VecDeque;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
@@ -79,7 +81,7 @@ pub fn plan(studio: &Studio, only: &[String]) -> Result<Vec<(Client, Task)>> {
 
 struct Running {
     client: Client,
-    child: Child,
+    session: Session,
     started: Instant,
     log: PathBuf,
 }
@@ -126,29 +128,95 @@ fn marked(home: &Path) -> bool {
     })
 }
 
-/// No session outlives the run that watches it, however the run ends.
-impl Drop for Running {
-    fn drop(&mut self) {
-        end(&mut self.child);
+/// A session and everything it starts. None of it outlives the run that watches it.
+struct Session {
+    child: Child,
+    /// Windows ends what is in the job when this closes, even if this program is killed.
+    #[cfg(windows)]
+    _job: std::os::windows::io::OwnedHandle,
+}
+
+impl Session {
+    #[cfg(unix)]
+    fn start(command: &mut Command) -> std::io::Result<Self> {
+        use std::os::unix::process::CommandExt;
+        // A group of its own, so that it can be ended whole.
+        Ok(Self { child: command.process_group(0).spawn()? })
+    }
+
+    #[cfg(windows)]
+    fn start(command: &mut Command) -> std::io::Result<Self> {
+        let job = job()?;
+        let mut child = command.spawn()?;
+        if let Err(e) = join(&job, &child) {
+            let _ = child.kill();
+            return Err(e);
+        }
+        Ok(Self { child, _job: job })
     }
 }
 
-/// Ends a session and what it started.
-fn end(child: &mut Child) {
-    if !matches!(child.try_wait(), Ok(None)) {
-        return;
+impl Drop for Session {
+    fn drop(&mut self) {
+        // The group can have members left after the session itself has finished.
+        #[cfg(unix)]
+        let _ = Command::new("kill")
+            .args(["-KILL", "--", &format!("-{}", self.child.id())])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+        let _ = self.child.kill();
+        let _ = self.child.wait();
     }
-    let id = child.id();
-    let mut tree = if cfg!(windows) { Command::new("taskkill") } else { Command::new("kill") };
-    if cfg!(windows) {
-        tree.args(["/T", "/F", "/PID", &id.to_string()]);
-    } else {
-        // Every session starts in a group of its own.
-        tree.args(["-KILL", "--", &format!("-{id}")]);
+}
+
+#[cfg(windows)]
+fn job() -> std::io::Result<std::os::windows::io::OwnedHandle> {
+    use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+    use windows_sys::Win32::System::JobObjects::{
+        CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+        JobObjectExtendedLimitInformation, SetInformationJobObject,
+    };
+    let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    // SAFETY: both pointers may be null, and the handle is checked before anything owns it.
+    let raw = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
+    if raw.is_null() {
+        return Err(std::io::Error::last_os_error());
     }
-    let _ = tree.stdout(Stdio::null()).stderr(Stdio::null()).status();
-    let _ = child.kill();
-    let _ = child.wait();
+    // SAFETY: the handle is new and nobody else closes it.
+    let job = unsafe { OwnedHandle::from_raw_handle(raw) };
+    // SAFETY: `limits` is the structure this class asks for, and the size is its own.
+    let done = unsafe {
+        SetInformationJobObject(
+            job.as_raw_handle(),
+            JobObjectExtendedLimitInformation,
+            (&raw const limits).cast(),
+            size_of_val(&limits) as u32,
+        )
+    };
+    if done == 0 { Err(std::io::Error::last_os_error()) } else { Ok(job) }
+}
+
+#[cfg(windows)]
+fn join(job: &std::os::windows::io::OwnedHandle, child: &Child) -> std::io::Result<()> {
+    use std::os::windows::io::AsRawHandle;
+    // SAFETY: both handles are open for as long as the references live.
+    let done = unsafe {
+        windows_sys::Win32::System::JobObjects::AssignProcessToJobObject(job.as_raw_handle(), child.as_raw_handle())
+    };
+    if done == 0 { Err(std::io::Error::last_os_error()) } else { Ok(()) }
+}
+
+/// Becomes true when the computer, the container or a person asks this program to stop. On Windows the job
+/// takes care of it.
+fn stop_asked() -> Result<Arc<AtomicBool>> {
+    let flag = Arc::new(AtomicBool::new(false));
+    #[cfg(unix)]
+    for signal in [signal_hook::consts::SIGINT, signal_hook::consts::SIGTERM, signal_hook::consts::SIGHUP] {
+        signal_hook::flag::register(signal, flag.clone())?;
+    }
+    Ok(flag)
 }
 
 pub fn run(studio: &Studio, opt: &Options, mut say: impl FnMut(&str)) -> Result<PathBuf> {
@@ -159,6 +227,8 @@ pub fn run(studio: &Studio, opt: &Options, mut say: impl FnMut(&str)) -> Result<
             open.join(", ")
         );
     }
+    let stop = stop_asked()?;
+    // Before the sessions, so that it is removed after they have ended.
     let watch = Watch::start()?;
     let mut beat = Instant::now();
     let mut report = format!("# Night of {}\n", crate::today());
@@ -179,19 +249,31 @@ pub fn run(studio: &Studio, opt: &Options, mut say: impl FnMut(&str)) -> Result<
             running.push(start(studio, client, &task, opt)?);
         }
         std::thread::sleep(Duration::from_millis(500));
+        if stop.load(Ordering::Relaxed) {
+            for r in running.drain(..) {
+                let _ = write!(
+                    report,
+                    "\n## {}\n\nCut short: the night was stopped. Log: `{}`\n",
+                    r.client.name,
+                    r.log.display()
+                );
+            }
+            for (client, _) in queue.drain(..) {
+                let _ = write!(report, "\n## {}\n\nNot started: the night was stopped.\n", client.name);
+            }
+            say("stopped");
+            break;
+        }
         if beat.elapsed() > Duration::from_secs(20) {
             watch.beat()?;
             beat = Instant::now();
         }
         let mut still = Vec::new();
         for mut r in running {
-            let end = match r.child.try_wait()? {
+            let end = match r.session.child.try_wait()? {
                 Some(status) if status.success() => "finished",
                 Some(_) => "stopped with an error",
-                None if r.started.elapsed() > opt.limit => {
-                    end(&mut r.child);
-                    "stopped at the time limit; continue it by hand"
-                }
+                None if r.started.elapsed() > opt.limit => "stopped at the time limit; continue it by hand",
                 None => {
                     still.push(r);
                     continue;
@@ -230,15 +312,10 @@ fn start(studio: &Studio, client: Client, task: &Task, opt: &Options) -> Result<
     // Run where `clients/` is, so the paths in the skills work.
     let home = std::fs::canonicalize(&studio.0)?;
     command.current_dir(crate::pack::print::plain(home.parent().unwrap_or(Path::new("."))));
-    #[cfg(unix)]
-    std::os::unix::process::CommandExt::process_group(&mut command, 0);
-    let child = command
-        .stdin(Stdio::null())
-        .stderr(out.try_clone()?)
-        .stdout(out)
-        .spawn()
-        .context("cannot start Claude Code. Is `claude` installed and signed in?")?;
-    Ok(Running { client, child, started: Instant::now(), log })
+    command.stdin(Stdio::null()).stderr(out.try_clone()?).stdout(out);
+    let session =
+        Session::start(&mut command).context("cannot start Claude Code. Is `claude` installed and signed in?")?;
+    Ok(Running { client, session, started: Instant::now(), log })
 }
 
 /// Claude Code, wherever it was installed from.
@@ -274,19 +351,27 @@ fn tail(text: &str) -> String {
 mod tests {
     use super::*;
 
+    /// Both while the session is alive and when it has finished and left something behind.
     #[test]
     fn a_session_ends_with_what_it_started() {
-        let mut command = if cfg!(windows) { Command::new("cmd") } else { Command::new("sh") };
-        command.args(if cfg!(windows) { ["/C", "ping -n 30 127.0.0.1"] } else { ["-c", "sleep 30; true"] });
-        #[cfg(unix)]
-        std::os::unix::process::CommandExt::process_group(&mut command, 0);
-        // The pipe closes only when the last process that holds it has gone.
-        let mut child = command.stdout(Stdio::piped()).spawn().unwrap();
-        let mut out = child.stdout.take().unwrap();
-        let started = Instant::now();
-        end(&mut child);
-        std::io::Read::read_to_end(&mut out, &mut Vec::new()).unwrap();
-        assert!(started.elapsed() < Duration::from_secs(15));
+        let commands = if cfg!(windows) {
+            [["/C", "ping -n 30 127.0.0.1"], ["/C", "start /B ping -n 30 127.0.0.1"]]
+        } else {
+            [["-c", "sleep 30; true"], ["-c", "sleep 30 & true"]]
+        };
+        for (args, finishes) in commands.into_iter().zip([false, true]) {
+            let mut command = Command::new(if cfg!(windows) { "cmd" } else { "sh" });
+            let mut session = Session::start(command.args(args).stdin(Stdio::null()).stdout(Stdio::piped())).unwrap();
+            let mut out = session.child.stdout.take().unwrap();
+            let started = Instant::now();
+            if finishes {
+                session.child.wait().unwrap();
+            }
+            drop(session);
+            // The pipe closes only when the last process that holds it has gone.
+            std::io::Read::read_to_end(&mut out, &mut Vec::new()).unwrap();
+            assert!(started.elapsed() < Duration::from_secs(15), "{args:?}");
+        }
     }
 
     #[test]

@@ -8,7 +8,7 @@ what goes into a release.
 ## [Unreleased]
 
 ### Security
-- Stopping night work also stops every program a session had started.
+- Night work ends every program its sessions started, also when it is interrupted or a session finishes first.
 - The server log hides both readings of a short option that could be a password or several options.
 
 ## [0.1.0] - 2026-12-30
