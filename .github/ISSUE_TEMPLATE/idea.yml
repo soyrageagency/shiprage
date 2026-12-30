@@ -1,0 +1,16 @@
+name: Idea
+description: A rule, skill or command that would help you ship client sites
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What happened in a real project that this would have prevented or sped up?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Your proposal
+      description: For a rule, describe how a machine or a reviewer can verify it.

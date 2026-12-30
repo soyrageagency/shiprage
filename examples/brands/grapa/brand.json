@@ -1,0 +1,67 @@
+{
+  "name": "grapa",
+  "tagline": "Joins what you already use",
+  "language": "en",
+  "essence": "Software that connects the apps a small business already has: a booking comes in, the invoice goes out and the team knows.",
+  "version": "1.0",
+  "agency": {
+    "name": "NowRage",
+    "url": "https://nowrage.net"
+  },
+  "logo": {
+    "svg": "logo.svg",
+    "reversed": "logo-reversed.svg",
+    "mark": "mark.svg",
+    "rationale": "One bent wire writes the name, draws the icons and is the staple that joins two papers. No letter closes completely, because a staple always has two ends."
+  },
+  "colors": [
+    {
+      "name": "Desk",
+      "hex": "#0B4A29",
+      "role": "Primary",
+      "why": "The green of a cutting mat: where the papers are joined."
+    },
+    {
+      "name": "Ink",
+      "hex": "#03130B",
+      "role": "Text",
+      "why": "Almost black, for reading screens all day."
+    },
+    {
+      "name": "Lemon",
+      "hex": "#DCEC5E",
+      "role": "Accent",
+      "why": "A highlighter. It only marks the datum that travels from one app to another."
+    },
+    {
+      "name": "Stock",
+      "hex": "#DEDCD5",
+      "role": "Background",
+      "why": "Uncoated paper, before it is stapled."
+    }
+  ],
+  "fonts": [
+    {
+      "family": "Hedvig Letters Serif",
+      "role": "Headlines",
+      "weight": 400,
+      "licence": "SIL OFL 1.1",
+      "source": "https://fonts.google.com/specimen/Hedvig+Letters+Serif",
+      "why": "Sharp cuts at the ends, like wire that has just been snipped."
+    },
+    {
+      "family": "Special Gothic",
+      "role": "Text",
+      "weight": 400,
+      "licence": "SIL OFL 1.1",
+      "source": "https://fonts.google.com/specimen/Special+Gothic",
+      "why": "Made for forms and tables: dates and amounts stay readable when small."
+    }
+  ],
+  "mockups": [
+    "scenes"
+  ],
+  "patterns": [
+    "patterns"
+  ]
+}

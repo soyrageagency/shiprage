@@ -1,0 +1,7 @@
+---
+import { logo } from '../brand'
+---
+
+<svg viewBox={`0 0 ${logo.width} ${logo.height}`} fill="none" stroke="currentColor" stroke-width=".3" role="img" aria-label="grapa">
+  {logo.strands.map(d => <path d={d} />)}
+</svg>

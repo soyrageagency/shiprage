@@ -1,0 +1,222 @@
+---
+const film = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/film`
+const acts = [
+  {
+    still: '00',
+    alt: 'A steel staple standing on green paper, as big as an arch.',
+  },
+  {
+    still: '57',
+    alt: 'The staple joins a paper diary and an invoice. Both say Martha Reed.',
+  },
+  {
+    still: '99',
+    alt: 'Diary, invoice and a message to the team, joined by two staples on a green desk.',
+  },
+] as const
+---
+
+{/* Without JavaScript or with reduced motion: three still photographs, one after another. */}
+<section class="stage" id="top" data-stage data-film={film}>
+  <span class="anchor" id="how"></span>
+  <div class="view">
+    <canvas data-screen aria-hidden="true"></canvas>
+    {acts.map(({ still, alt }, i) => (
+      <div class:list={['act', `act-${i + 1}`]} data-act>
+        <picture>
+          <source media="(max-aspect-ratio: 3/5)" srcset={`${film}/m/${still}.webp`} />
+          <source media="(max-aspect-ratio: 4/5)" srcset={`${film}/t/${still}.webp`} />
+          <img src={`${film}/d/${still}.webp`} {alt} width="1600" height="1000" loading={i ? 'lazy' : 'eager'} />
+        </picture>
+        {i === 0 && (
+          <>
+            <h1>A booking comes in. <span>The rest is already done.</span></h1>
+            <p>grapa joins the diary, the invoices and the chat your business already uses.</p>
+            <a class="button" href="#recipe">Try a recipe</a>
+          </>
+        )}
+        {i === 1 && (
+          <>
+            <h2>The invoice already has her name.</h2>
+            <p>grapa reads the name, the day and the room in the booking, and fills in the invoice in the program you have always used.</p>
+          </>
+        )}
+        {i === 2 && <h2>Three programs. One piece.</h2>}
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  import '../scripts/stage'
+</script>
+
+<style>
+  .stage {
+    position: relative;
+    background: #03130b;
+    color: #fff;
+  }
+  canvas {
+    display: none;
+  }
+  .act {
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .act > :not(picture) {
+    position: absolute;
+  }
+  img,
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  h1 {
+    top: 33%;
+    left: 21.6vw;
+    font-size: clamp(40px, 5vw, 96px);
+  }
+  h1 span {
+    display: block;
+    color: #a5d1b7;
+  }
+  p {
+    max-width: 34ch;
+    font-size: clamp(18px, 1.25vw, 24px);
+    text-wrap: pretty;
+  }
+  .act-1 .button {
+    display: none;
+  }
+  .act-1 p {
+    top: calc(33% + 13vw);
+    left: 21.8vw;
+  }
+  h2 {
+    font-size: clamp(38px, 4.4vw, 84px);
+  }
+  .act-2 h2 {
+    top: 8%;
+    left: var(--gutter);
+    max-width: 8.6em;
+  }
+  .act-2 p {
+    top: calc(8% + 8px);
+    right: var(--gutter);
+  }
+  .act-3 h2 {
+    top: 12%;
+    right: var(--gutter);
+    max-width: 7.2em;
+    font-size: clamp(38px, 3.9vw, 76px);
+  }
+
+  .live {
+    height: 480vh;
+    height: 480svh;
+  }
+  .anchor {
+    position: absolute;
+    top: 100svh;
+  }
+  .live .anchor {
+    top: 171svh;
+  }
+  .live .view {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .live canvas {
+    display: block;
+  }
+  .live .act {
+    position: absolute;
+    inset: 0;
+    height: auto;
+  }
+  .live .act-1 picture {
+    opacity: var(--poster, 1);
+  }
+  .live .act:not(.act-1) {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .live .act:not(.act-1) picture {
+    display: none;
+  }
+
+  /* A phone lying on its side: little height, so the picture keeps its top and the words get smaller. */
+  @media (max-height: 520px) and (min-aspect-ratio: 4/5) {
+    img,
+    canvas {
+      object-position: 50% 0;
+    }
+    .act > h2 {
+      max-width: 40vw;
+      font-size: 28px;
+    }
+    .act-2 p {
+      max-width: 42ch;
+    }
+    h1 {
+      top: 42%;
+    }
+    .act-1 p {
+      top: calc(42% + 13vw);
+    }
+  }
+
+  /* Phones and tablets have their own films, with the papers hanging one under another. */
+  @media (max-aspect-ratio: 4/5) {
+    /* Wider screens lose the bottom, never the empty green where the words go. */
+    img,
+    canvas {
+      object-position: 50% 0;
+    }
+    h1,
+    .act > h2 {
+      top: 84px;
+      right: var(--gutter);
+      left: var(--gutter);
+      max-width: 9.4em;
+      font-size: clamp(38px, 10.4vw, 76px);
+    }
+    .act-1 p {
+      top: auto;
+      right: var(--gutter);
+      bottom: 116px;
+      left: var(--gutter);
+      font-size: 18px;
+    }
+    .act-1 .button {
+      right: var(--gutter);
+      bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+      left: var(--gutter);
+      display: flex;
+      justify-content: center;
+      min-height: 60px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 18px;
+    }
+    .act-1 .button:focus-visible {
+      outline-color: #fff;
+    }
+    .act-2 p {
+      display: none;
+    }
+    .act > h2 {
+      top: 76px;
+      font-size: clamp(36px, 9.6vw, 72px);
+    }
+  }
+</style>

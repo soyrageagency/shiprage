@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>shiprage navigation kit</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  body { padding: 32px var(--nav-gutter) 80px; }
+  header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px; padding-bottom: 32px; }
+  h1 { font: 400 clamp(36px, 5vw, 72px)/1 var(--nav-display); letter-spacing: var(--nav-tracking); }
+  select { min-height: 48px; padding-inline: 14px; border: 1px solid var(--nav-line); border-radius: var(--nav-radius); background: none; color: inherit; font: inherit; }
+  option { color: #16181d; }
+  article { display: grid; grid-template-columns: 1fr auto; gap: 16px; padding-block: 28px 44px; border-top: 1px solid var(--nav-line); }
+  h2 { font: 400 30px/1.1 var(--nav-display); }
+  h2 + p { max-width: 60ch; color: var(--nav-quiet); }
+  article > div:first-child { grid-column: 1 / -1; }
+  iframe { width: 100%; height: 640px; border: 1px solid var(--nav-line); }
+  iframe + iframe { width: 340px; }
+  @media (max-width: 900px) { article { grid-template-columns: 1fr; } iframe:first-of-type { display: none; } iframe + iframe { width: 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Navigation kit</h1>
+  <label>Brand <select><option value="">Paper</option><option value="night">Night</option><option value="clay">Clay</option></select></label>
+</header>
+<script>
+  const kit = {
+    marker: 'A line that follows you. Few pages, calm brands.',
+    dock: 'One bar at thumb height that grows. Restaurants, events, apps.',
+    corners: 'The edge of the screen is the menu. Portfolios, up to three links.',
+    rail: 'A spine on a computer, tabs on a phone. Sites people return to.',
+    catalogue: 'Categories with their picture. Shops and large services.',
+    under: 'The page slides down and the menu was underneath. Hotels, culture, fashion.',
+    chapters: 'Position, progress and jumps. One long story.',
+    object: 'The menu is a thing from the client\'s world. When the idea asks for it.',
+  }
+  const draw = (theme) => {
+    document.documentElement.dataset.theme = theme
+    document.querySelectorAll('article').forEach((a) => a.remove())
+    for (const [name, use] of Object.entries(kit)) {
+      const url = `${name}.html?theme=${theme}`
+      document.body.insertAdjacentHTML('beforeend', `<article><div><h2><a href="${url}">${name[0].toUpperCase() + name.slice(1)}</a></h2><p>${use}</p></div>
+        <iframe src="${url}" title="${name}, computer" loading="lazy"></iframe><iframe src="${url}" title="${name}, phone" loading="lazy"></iframe></article>`)
+    }
+  }
+  document.querySelector('select').addEventListener('change', (e) => draw(e.target.value))
+  draw('')
+</script>
+</body>
+</html>

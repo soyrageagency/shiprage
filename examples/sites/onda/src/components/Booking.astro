@@ -1,0 +1,418 @@
+---
+import { services } from '../data/salon'
+
+const groups = Map.groupBy(services, (s) => s.group)
+---
+
+<section class="wrap" id="book">
+  <h2>Book a chair</h2>
+  <noscript><p>Booking online needs JavaScript. This is a sample salon, so there is no phone to call.</p></noscript>
+
+  <form data-booking novalidate>
+    <div class="service">
+      <label class="field">
+        <span>What do you need?</span>
+        <select name="service">
+          {[...groups].map(([group, list]) => (
+            <optgroup label={group}>
+              {list.map(s => <option value={s.id}>{s.name}, {s.minutes} min, £{s.pounds}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+    </div>
+    <div class="when">
+      <fieldset class="days"><legend class="hidden">Day</legend><div data-days></div></fieldset>
+      <fieldset><legend class="hidden">Time</legend><div class="diary" data-diary></div></fieldset>
+    </div>
+    <div class="who">
+      <label class="field">
+        <span>Your name</span>
+        <input name="name" autocomplete="off" aria-describedby="name-fault" />
+        <em id="name-fault" role="alert"></em>
+      </label>
+      <label class="field">
+        <span>Your phone</span>
+        <input name="phone" type="tel" inputmode="tel" autocomplete="off" aria-describedby="phone-fault" />
+        <em id="phone-fault" role="alert"></em>
+      </label>
+      <p class="sample">This salon is an example. Write any name and number: they never leave this page.</p>
+    </div>
+      <div class="end">
+        <p data-status role="status" tabindex="-1"></p>
+        <button class="button" type="submit" data-send>Book it</button>
+      </div>
+  </form>
+
+  <article data-ticket hidden tabindex="-1" aria-label="Your booking">
+    <p class="big"><span data-time></span></p>
+    <div>
+      <h3 data-date></h3>
+      <p><span data-who></span>, your chair is ready.</p>
+      <dl>
+        <div><dt>What</dt><dd data-what></dd></div>
+        <div><dt>Takes</dt><dd data-until></dd></div>
+        <div><dt>Costs</dt><dd data-price></dd></div>
+      </dl>
+      <p class="note">An example: nothing was booked and nobody is waiting. In a real salon this arrives by text message, with a link to cancel.</p>
+      <p class="kept" data-kept role="status"></p>
+      <button type="button" data-cancel>Cancel this booking</button>
+    </div>
+  </article>
+</section>
+
+<script>
+  import '../scripts/booking'
+</script>
+
+<style>
+  section {
+    padding-block: clamp(88px, 9vw, 160px);
+    background: var(--ink);
+    color: var(--foam);
+  }
+  form {
+    display: none;
+  }
+  form:global(.live) {
+    display: grid;
+    grid-template: "service when" auto "who when" 1fr ". end" auto / minmax(340px, 3fr) 8fr;
+    gap: 22px clamp(40px, 5vw, 96px);
+    margin-top: clamp(40px, 4.6vw, 80px);
+  }
+  fieldset {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .service {
+    grid-area: service;
+  }
+  .when {
+    grid-area: when;
+  }
+  .who {
+    grid-area: who;
+    display: grid;
+    gap: 22px;
+    align-content: start;
+  }
+  .field {
+    display: grid;
+    gap: 2px;
+  }
+  .field > span,
+  .sample {
+    color: #d5b9cb;
+    font-size: 17px;
+  }
+  .field input,
+  select {
+    width: 100%;
+    height: 52px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid #a583a0;
+    border-radius: 0;
+    background: none;
+    font-size: 21px;
+  }
+  select {
+    padding-right: 26px;
+    background: linear-gradient(45deg, transparent 50%, currentColor 50%) calc(100% - 9px) 24px / 7px 7px no-repeat,
+      linear-gradient(-45deg, transparent 50%, currentColor 50%) calc(100% - 2px) 24px / 7px 7px no-repeat;
+    appearance: none;
+    cursor: pointer;
+    text-overflow: ellipsis;
+  }
+  select :is(option, optgroup) {
+    background: #fff;
+    color: var(--ink);
+    font-size: 17px;
+  }
+  .field input[aria-invalid="true"] {
+    border-color: #ff9d85;
+  }
+  em {
+    color: #ffb3a0;
+    font-size: 16px;
+    font-style: normal;
+  }
+
+  .days div {
+    display: flex;
+    gap: 4px;
+  }
+  .days :global(.day) {
+    position: relative;
+    display: grid;
+    flex: 1;
+    justify-items: center;
+    padding: 8px 4px 12px;
+    border-radius: 10px;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background var(--fast) var(--ease);
+  }
+  .days :global(b) {
+    font-size: 27px;
+    font-weight: 400;
+  }
+  .days :global(span) {
+    color: #d5b9cb;
+    font-size: 16px;
+  }
+  .days :global(.day:has(:checked)) {
+    background: var(--rose);
+    color: var(--ink);
+  }
+  .days :global(.day:has(:checked) span) {
+    color: var(--ink);
+  }
+  .when :global(input) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .when :global(label:has(:focus-visible)) {
+    outline: 2px solid var(--foam);
+    outline-offset: 2px;
+  }
+
+  /* People are rows and the day runs from left to right. */
+  .diary {
+    position: relative;
+    display: grid;
+    grid-template-columns: 74px repeat(21, minmax(0, 1fr));
+    grid-template-rows: 30px repeat(3, 68px);
+    row-gap: 8px;
+    margin-top: 30px;
+  }
+  .diary :global(.hour) {
+    grid-row: 1;
+    grid-column: calc(var(--c) + 2);
+    color: #d5b9cb;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .diary :global(.half) {
+    visibility: hidden;
+  }
+  .diary :global(.name) {
+    grid-row: calc(var(--p) + 2);
+    grid-column: 1;
+    align-self: center;
+    font-size: 21px;
+  }
+  .diary :global(.cell) {
+    position: relative;
+    grid-row: calc(var(--p) + 2);
+    grid-column: calc(var(--c) + 2);
+    border-left: 1px solid rgb(255 246 247 / 0.28);
+    background: rgb(255 246 247 / 0.2);
+    font-size: 0;
+    transition: background var(--fast) var(--ease);
+  }
+  /* A client is already in the chair: five hairs. */
+  .diary :global(.taken) {
+    border-color: transparent;
+    background: repeating-linear-gradient(transparent 0 7px, #6b4068 7px 9px, transparent 9px 13.6px);
+  }
+  .diary :global(.short) {
+    border-color: transparent;
+    background: none;
+  }
+  .diary :global(.pick) {
+    z-index: 1;
+    grid-row: calc(var(--p) + 2);
+    grid-column: calc(var(--c) + 2) / span var(--n);
+    display: flex;
+    align-items: center;
+    container-type: inline-size;
+    justify-content: center;
+    border-radius: 6px;
+    background: var(--copper);
+    color: var(--ink);
+    font-size: 20px;
+    font-weight: 560;
+    pointer-events: none;
+  }
+  .end {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    grid-area: end;
+    gap: 20px 32px;
+  }
+  .end p {
+    font-size: 21px;
+    line-height: 1.35;
+    outline: 0;
+  }
+  .end :global(.options) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .kept:not(:empty) {
+    margin-top: 16px;
+    font-weight: 560;
+  }
+  .end :global(.near) {
+    min-height: 44px;
+    padding: 0 16px 1px;
+    border: 1px solid;
+    border-radius: 22px;
+    background: none;
+    cursor: pointer;
+  }
+  .button {
+    flex: none;
+    background: var(--copper);
+    color: var(--ink);
+  }
+  .button:disabled {
+    opacity: 0.6;
+  }
+
+  article {
+    scroll-margin-top: 24px;
+    display: grid;
+    grid-template-columns: 7fr 5fr;
+    align-items: end;
+    gap: 32px clamp(32px, 6vw, 112px);
+    margin-top: clamp(40px, 4.6vw, 80px);
+    padding: clamp(24px, 3.4vw, 60px);
+    border-radius: 14px;
+    background: var(--rose);
+    color: var(--ink);
+    outline: 0;
+  }
+  .big {
+    font-size: clamp(110px, 21vw, 380px);
+    font-weight: 260;
+    letter-spacing: -0.05em;
+    line-height: 0.74;
+  }
+  h3 {
+    font-size: clamp(26px, 2.6vw, 44px);
+    font-weight: 380;
+    line-height: 1.1;
+  }
+  dl {
+    margin-block: 24px;
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: 5em 1fr;
+    padding-block: 9px;
+    border-top: 1px solid var(--line);
+  }
+  dt,
+  .note {
+    color: var(--soft);
+  }
+  dd {
+    margin: 0;
+  }
+  .note {
+    font-size: 17px;
+  }
+  article button {
+    min-height: 44px;
+    margin-top: 12px;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .days :global(.day:not(:has(:checked)):hover) {
+      background: rgb(255 246 247 / 0.12);
+    }
+    .diary :global(label.cell:hover) {
+      background: var(--rose);
+    }
+    .button:hover {
+      background: var(--foam);
+    }
+  }
+
+  @media (max-width: 1080px) {
+    form:global(.live) {
+      grid-template: "service" "when" "who" "end" / minmax(0, 1fr);
+      gap: 34px;
+    }
+    article {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (min-width: 761px) {
+    .diary :global(.pick) {
+      font-size: clamp(14px, 1.25vw, 20px);
+    }
+  }
+  @media (max-height: 520px) {
+    .big {
+      font-size: 96px;
+    }
+  }
+  /* On a phone the day runs downwards, one column for each person. */
+  @media (max-width: 760px) {
+    .days div {
+      overflow-x: auto;
+      margin-inline: calc(-1 * var(--gutter));
+      padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+    .days :global(.day) {
+      flex: 0 0 58px;
+    }
+    .diary {
+      grid-template-columns: 50px repeat(3, minmax(0, 1fr));
+      grid-template-rows: 36px repeat(21, 34px);
+      gap: 0 6px;
+    }
+    .diary :global(.hour) {
+      grid-row: calc(var(--c) + 2);
+      grid-column: 1;
+      margin-top: -11px;
+    }
+    .diary :global(.name) {
+      grid-row: 1;
+      grid-column: calc(var(--p) + 2);
+      align-self: start;
+    }
+    .diary :global(.cell) {
+      grid-row: calc(var(--c) + 2);
+      grid-column: calc(var(--p) + 2);
+      border-top: 1px solid rgb(255 246 247 / 0.28);
+      border-left: 0;
+    }
+    .diary :global(.taken) {
+      border-color: transparent;
+      background: repeating-linear-gradient(90deg, transparent 0 8%, #6b4068 8% calc(8% + 2px), transparent calc(8% + 2px) 20%);
+    }
+    .diary :global(.pick) {
+      grid-row: calc(var(--c) + 2) / span var(--n);
+      grid-column: calc(var(--p) + 2);
+      align-items: flex-start;
+      padding-top: 3px;
+    }
+    .end {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 16px;
+    }
+    .end p {
+      font-size: 18px;
+    }
+  }
+</style>

@@ -1,0 +1,113 @@
+@import "@fontsource/hedvig-letters-serif/latin-400.css";
+@import "@fontsource-variable/special-gothic/standard.css";
+
+:root {
+  --ink: #0b2018;
+  --ink-2: #14301f;
+  --paper: #eef2ec;
+  /* The papers and the desk, measured on the film. */
+  --stock: #dedcd5;
+  --desk: #0b4a29;
+  --sheet: #f6f5f1;
+  --line: #c3c4bb;
+  --soft: #4d5e55;
+  --green: #0a7d43;
+  --mint: #bdf2d0;
+  /* Marks the one piece of data that travels between apps. Never decoration. */
+  --lemon: #e9ff70;
+  --pen: #dcec5e;
+
+  --serif: "Hedvig Letters Serif", Georgia, serif;
+  --sans: "Special Gothic Variable", system-ui, sans-serif;
+
+  --ease: cubic-bezier(0.3, 0, 0.1, 1);
+  --fast: 0.25s;
+  --slow: 0.7s;
+
+  --radius: 4px;
+  --gutter: clamp(20px, 3.4vw, 64px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+* {
+  margin: 0;
+}
+
+html {
+  background: var(--stock);
+  color: var(--ink);
+  font: 400 18px / 1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-size-adjust: 100%;
+}
+body {
+  overflow-x: clip;
+}
+
+h1,
+h2 {
+  font: 400 clamp(38px, 4.6vw, 76px) / 1.02 var(--serif);
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+a {
+  color: inherit;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+svg,
+img,
+canvas {
+  display: block;
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.soft {
+  color: var(--soft);
+}
+.wrap {
+  padding-inline: var(--gutter);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: #fff;
+  font-size: 16px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--fast) var(--ease);
+}
+.button:focus-visible {
+  outline-color: var(--ink);
+}
+@media (hover: hover) {
+  .button:hover {
+    background: var(--green);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

@@ -1,0 +1,105 @@
+@import "@fontsource-variable/ysabeau/wght.css";
+
+:root {
+  --ink: #2a0a30;
+  --soft: #6d4a6c;
+  --rose: #eed3d7;
+  --foam: #fff6f7;
+  --copper: #ff4b1f;
+  --line: rgb(42 10 48 / 0.22);
+
+  --font: "Ysabeau Variable", "Gill Sans", "Optima", sans-serif;
+  --ease: cubic-bezier(0.3, 0, 0.1, 1);
+  --fast: 0.22s;
+  --gutter: clamp(20px, 4vw, 76px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+* {
+  margin: 0;
+}
+html {
+  background: var(--foam);
+  color: var(--ink);
+  font: 480 19px / 1.45 var(--font);
+  font-feature-settings: "lnum", "tnum";
+  text-size-adjust: 100%;
+}
+body {
+  overflow-x: clip;
+}
+h1,
+h2 {
+  font-weight: 330;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  text-wrap: balance;
+}
+h2 {
+  font-size: clamp(42px, 5.6vw, 104px);
+}
+a {
+  color: inherit;
+}
+button,
+input,
+select {
+  color: inherit;
+  font: inherit;
+}
+svg,
+img,
+canvas {
+  display: block;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.wrap {
+  padding-inline: var(--gutter);
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 0 28px 2px;
+  border: 0;
+  border-radius: 27px;
+  background: var(--ink);
+  color: var(--foam);
+  font-weight: 560;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (hover: hover) {
+  .button:hover {
+    background: var(--copper);
+    color: var(--ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+  }
+}

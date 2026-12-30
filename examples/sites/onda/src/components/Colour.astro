@@ -1,0 +1,109 @@
+---
+import { Image } from 'astro:assets'
+import chart from '../assets/chart.jpg'
+import { colours } from '../data/salon'
+---
+
+<section id="colour">
+  <div class="intro wrap">
+    <h2>Six colours, mixed for one head: yours.</h2>
+    <p>We try the colour on a strand behind the ear before touching the rest. If your skin says no, we do not do it.</p>
+  </div>
+  {/* On a phone the chart is wider than the screen and moves sideways. */}
+  <div class="chart" tabindex="0" role="region" aria-label="Colour chart">
+    <div>
+      <Image src={chart} alt="Six locks of hair hanging side by side: black, dark brown, copper, honey, sand and pink" widths={[1100, 1700, 2400]} sizes="(max-width: 760px) 240vw, 100vw" format="webp" quality={72} />
+      <ul>
+        {colours.map(c => (
+          <li>
+            <a href="#book" data-service={c.id}>
+              <strong>{c.name}</strong>
+              <span>{c.what}</span>
+              <b>£{c.pounds}, {c.minutes} min</b>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  section {
+    background: var(--rose);
+  }
+  .intro {
+    display: grid;
+    grid-template-columns: 7fr 4fr;
+    align-items: end;
+    gap: 28px clamp(40px, 6vw, 120px);
+    padding-block: clamp(80px, 8vw, 144px) clamp(40px, 5vw, 88px);
+  }
+  .intro p {
+    max-width: 30em;
+  }
+  h2 {
+    max-width: 11em;
+  }
+  .chart :global(img) {
+    width: 100%;
+    height: clamp(360px, 38vw, 760px);
+    object-fit: cover;
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    padding: 0 1.7% 0 1.9%;
+    background: var(--foam);
+    list-style: none;
+  }
+  li a {
+    display: grid;
+    gap: 2px;
+    align-content: start;
+    height: 100%;
+    padding: 22px 12px 40px;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+    text-wrap: balance;
+    transition: background var(--fast) var(--ease);
+  }
+  strong {
+    font-size: 26px;
+    font-weight: 420;
+  }
+  span {
+    color: var(--soft);
+  }
+  b {
+    margin-top: 8px;
+    font-weight: 560;
+  }
+  @media (hover: hover) {
+    li a:hover {
+      background: var(--rose);
+    }
+  }
+  @media (max-width: 980px) {
+    .intro {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .chart {
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+    }
+    .chart > div {
+      width: max(240vw, 940px);
+    }
+    .chart :global(img) {
+      height: auto;
+      aspect-ratio: 2.1;
+    }
+    li {
+      scroll-snap-align: center;
+    }
+  }
+</style>

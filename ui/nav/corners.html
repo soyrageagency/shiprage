@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, viewport-fit=cover">
+<title>Corners</title>
+<link rel="stylesheet" href="theme.css">
+<script>document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') ?? ''</script>
+<style>
+/* The frame of the screen is the menu. For portfolios and sites with four destinations or fewer. The
+   difference blend keeps it readable over any photograph. */
+.corners { position: fixed; inset: 0; z-index: 10; pointer-events: none; mix-blend-mode: difference; color: #fff; font-size: 18px; }
+.corners a { position: absolute; padding: 14px; pointer-events: auto; }
+.corners .brand { top: calc(var(--nav-gutter) - 14px); left: calc(var(--nav-gutter) - 14px); line-height: 0.95; }
+.corners nav a:nth-child(1) { top: calc(var(--nav-gutter) - 14px); right: calc(var(--nav-gutter) - 14px); }
+.corners nav a:nth-child(2) { bottom: calc(var(--nav-gutter) - 14px + env(safe-area-inset-bottom, 0px)); left: calc(var(--nav-gutter) - 14px); }
+.corners nav a:nth-child(3) { right: calc(var(--nav-gutter) - 14px); bottom: calc(var(--nav-gutter) - 14px + env(safe-area-inset-bottom, 0px)); }
+.corners nav a::before { display: inline-block; width: 0; height: 1px; margin-right: 0; background: currentColor; vertical-align: 0.3em; transition: width 0.4s var(--nav-ease), margin 0.4s var(--nav-ease); content: ""; }
+.corners nav a[aria-current]::before { width: 26px; margin-right: 10px; }
+@media (hover: hover) { .corners nav a:hover::before { width: 26px; margin-right: 10px; } }
+.page section { place-content: center; text-align: center; }
+.page h1, .page h2 { max-width: 12ch; }
+.page section:nth-child(even) { background: var(--nav-ink); color: var(--nav-surface); }
+</style>
+</head>
+<body>
+<!-- component -->
+<header class="corners">
+  <a class="brand" href="#work">Atelier<br>Nord</a>
+  <nav aria-label="Main"><a href="#work">Work</a><a href="#studio">Studio</a><a href="#contact">Contact</a></nav>
+</header>
+<!-- /component -->
+  <main class="page">
+    <section id="work"><h1>A quiet place to look at good work</h1></section>
+    <section id="studio"><h2>People, tools and one long table</h2></section>
+    <section id="journal"><h2>Notes written slowly</h2></section>
+    <section id="contact"><h2>Come by on a Thursday</h2></section>
+  </main>
+<script type="module">
+import { follow } from './nav.js'
+follow(document.querySelectorAll('.corners nav a'))
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+{
+  "name": "Onda",
+  "tagline": "Hair falls its own way",
+  "language": "en",
+  "version": "1.0",
+  "draft": false,
+  "essence": "A hair salon that does not fight with hair: straight, wavy or curly, each has its own way of falling.",
+  "agency": {
+    "name": "NowRage",
+    "url": "https://nowrage.net"
+  },
+  "logo": {
+    "svg": "logo.svg",
+    "reversed": "logo-reversed.svg",
+    "mark": "mark.svg",
+    "rationale": "One lock of five strands draws everything. The “o” is a closed curl and, alone, the icon; the “n” falls straight; the “d” wears its fringe cut on the bias."
+  },
+  "colors": [
+    {
+      "name": "Copper",
+      "hex": "#FF4B1F",
+      "role": "Primary",
+      "why": "Copper dye, just rinsed. The colour you can see from across the street."
+    },
+    {
+      "name": "Rose",
+      "hex": "#FF9ECB",
+      "role": "Background",
+      "why": "The old foam rollers. It brings the kind, funny side."
+    },
+    {
+      "name": "Cobalt",
+      "hex": "#1D2BD8",
+      "role": "Accent",
+      "why": "The blue jar where combs are disinfected. Every salon has one."
+    },
+    {
+      "name": "Yolk",
+      "hex": "#FFC928",
+      "role": "Support",
+      "why": "August blonde. It comes in small pieces, like highlights."
+    },
+    {
+      "name": "Aubergine",
+      "hex": "#2A0A30",
+      "role": "Text",
+      "why": "The sheen of black hair. It stands in for black and is never cold."
+    },
+    {
+      "name": "Foam",
+      "hex": "#FFF5FA",
+      "role": "Light background",
+      "why": "Foam from the basin. The pause between two colours."
+    }
+  ],
+  "fonts": [
+    {
+      "family": "Montserrat Alternates",
+      "role": "Headlines",
+      "weight": 800,
+      "licence": "SIL OFL 1.1",
+      "source": "https://fonts.google.com/specimen/Montserrat+Alternates",
+      "why": "Its round letters turn with the same arcs as the logo."
+    },
+    {
+      "family": "Manrope",
+      "role": "Text",
+      "weight": 500,
+      "licence": "SIL OFL 1.1",
+      "source": "https://fonts.google.com/specimen/Manrope",
+      "why": "Calm and clear for prices, hours and bookings."
+    }
+  ],
+  "manual": "manual.html",
+  "mockups": [
+    "scenes"
+  ],
+  "patterns": [
+    "patterns"
+  ],
+  "social": [
+    "social"
+  ]
+}

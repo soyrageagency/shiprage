@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, viewport-fit=cover">
+<title>Chapters</title>
+<link rel="stylesheet" href="theme.css">
+<script>document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') ?? ''</script>
+<style>
+/* For one long page: where you are, how much is left, and a jump to any part. */
+.home { position: absolute; top: 28px; left: var(--nav-gutter); }
+.chapters { position: fixed; top: 50%; right: var(--nav-gutter); z-index: 10; translate: 0 -50%; text-align: right; }
+.chapters button { display: none; }
+.chapters ol { padding: 0; list-style: none; }
+.chapters li a { display: flex; align-items: center; justify-content: flex-end; gap: 14px; min-height: 40px; color: var(--nav-quiet); }
+.chapters li a::after { width: 18px; height: 1px; background: currentColor; transition: width 0.4s var(--nav-ease); content: ""; }
+.chapters li a[aria-current] { color: var(--nav-ink); }
+.chapters li a[aria-current]::after { width: 54px; height: 2px; }
+@media (hover: hover) { .chapters li a:hover { color: var(--nav-ink); } .chapters li a:hover::after { width: 34px; } }
+@media (max-width: 860px) {
+  .page section { padding-bottom: 120px; }
+  .chapters { inset: auto 14px calc(14px + env(safe-area-inset-bottom, 0px)); translate: none; border-radius: var(--nav-radius); background: var(--nav-ink); color: var(--nav-surface); text-align: left; overflow: clip; }
+  .chapters button { position: relative; display: flex; align-items: center; width: 100%; min-height: 58px; padding-inline: 20px; }
+  .track { position: absolute; inset: auto 0 0; height: 4px; background: color-mix(in srgb, currentColor 24%, transparent); }
+  .track i { display: block; height: 100%; background: var(--nav-surface); transform: scaleX(var(--read, 0)); transform-origin: 0 0; }
+  .chapters ol { display: none; padding: 0 20px 16px; }
+  .chapters button[aria-expanded="true"] { border-bottom: 1px solid color-mix(in srgb, currentColor 24%, transparent); }
+  .chapters button[aria-expanded="true"] + ol { display: block; }
+  .chapters li a, .chapters li a[aria-current] { justify-content: space-between; min-height: 52px; color: inherit; font: 400 26px/1 var(--nav-display); }
+  .chapters li a::after { width: 0; }
+}
+</style>
+</head>
+<body>
+<!-- component -->
+<nav class="chapters" aria-label="Chapters">
+  <button aria-expanded="false" aria-controls="list"><span class="now">Work</span><span class="track" aria-hidden="true"><i></i></span></button>
+  <ol id="list"><li><a href="#work">Work</a></li><li><a href="#studio">Studio</a></li><li><a href="#journal">Journal</a></li><li><a href="#contact">Contact</a></li></ol>
+</nav>
+<a class="brand home" href="#work">Atelier Nord</a>
+<!-- /component -->
+  <main class="page">
+    <section id="work"><h1>A quiet place to look at good work</h1></section>
+    <section id="studio"><h2>People, tools and one long table</h2></section>
+    <section id="journal"><h2>Notes written slowly</h2></section>
+    <section id="contact"><h2>Come by on a Thursday</h2></section>
+  </main>
+<script type="module">
+import { follow } from './nav.js'
+const nav = document.querySelector('.chapters')
+const button = nav.querySelector('button')
+const set = (open) => button.setAttribute('aria-expanded', String(open))
+button.addEventListener('click', () => set(button.ariaExpanded !== 'true'))
+nav.querySelector('ol').addEventListener('click', () => set(false))
+addEventListener('keydown', (e) => e.key === 'Escape' && set(false))
+follow(nav.querySelectorAll('a'), (link) => { nav.querySelector('.now').textContent = link?.textContent ?? '' })
+let queued = false
+addEventListener('scroll', () => {
+  if (queued) return
+  queued = true
+  requestAnimationFrame(() => {
+    queued = false
+    nav.style.setProperty('--read', scrollY / (document.documentElement.scrollHeight - innerHeight))
+  })
+}, { passive: true })
+</script>
+</body>
+</html>

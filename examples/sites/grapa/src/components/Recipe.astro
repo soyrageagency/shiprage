@@ -1,0 +1,318 @@
+---
+import { type IconName, icons } from '../brand'
+import Icon from './Icon.astro'
+
+interface Option {
+  id: string
+  label: string
+  icon: IconName
+  app: string
+  /** What the run shows with the sample data. */
+  result: string
+}
+interface Slot {
+  name: string
+  label: string
+  before: string
+  after: string
+  options: Option[]
+}
+
+const slots: Slot[] = [
+  {
+    name: 'when',
+    label: 'What starts the recipe',
+    before: 'When',
+    after: ',',
+    options: [
+      {
+        id: 'booking',
+        label: 'a booking comes in',
+        icon: 'diary',
+        app: 'Diary',
+        result: 'Martha Reed, Tuesday at 10:30, room 2',
+      },
+      {
+        id: 'payment',
+        label: 'a payment arrives',
+        icon: 'card',
+        app: 'Bank',
+        result: 'Martha Reed, £45.00, bank transfer',
+      },
+      {
+        id: 'email',
+        label: 'a client writes',
+        icon: 'mail',
+        app: 'Email',
+        result: 'Martha Reed: “Do you have a slot on Tuesday?”',
+      },
+    ],
+  },
+  {
+    name: 'then',
+    label: 'What it does first',
+    before: '',
+    after: ' and',
+    options: [
+      {
+        id: 'invoice',
+        label: 'create the invoice',
+        icon: 'card',
+        app: 'Invoices',
+        result: 'Invoice 2026-0418 for Martha Reed',
+      },
+      {
+        id: 'record',
+        label: 'open their record',
+        icon: 'home',
+        app: 'Clients',
+        result: 'Martha Reed, fourth visit',
+      },
+      {
+        id: 'supplies',
+        label: 'set supplies aside',
+        icon: 'shop',
+        app: 'Stock',
+        result: 'Two 5 cm bandages',
+      },
+    ],
+  },
+  {
+    name: 'last',
+    label: 'What it does next',
+    before: '',
+    after: '.',
+    options: [
+      {
+        id: 'team',
+        label: 'tell the team',
+        icon: 'chat',
+        app: 'Chat',
+        result: 'Message in the Team channel',
+      },
+      {
+        id: 'client',
+        label: 'email the client',
+        icon: 'mail',
+        app: 'Email',
+        result: 'Confirmation for Martha Reed',
+      },
+      {
+        id: 'day',
+        label: 'add it to my day',
+        icon: 'diary',
+        app: 'Diary',
+        result: 'Task for Tuesday at 9:00',
+      },
+    ],
+  },
+]
+---
+
+<section class="recipe wrap" id="recipe">
+  <h2>Your first recipe is one sentence.</h2>
+  <form data-recipe data-icons={JSON.stringify(icons)}>
+    <p class="phrase">
+      {slots.map(slot => (
+        <span class="part">
+          {slot.before && `${slot.before} `}
+          <label>
+            <span class="hidden">{slot.label}</span>
+            <select name={slot.name}>
+              {slot.options.map(o => <option value={o.id} data-icon={o.icon} data-app={o.app} data-result={o.result}>{o.label}</option>)}
+            </select>
+            <span class="after" aria-hidden="true">{slot.after}</span>
+          </label>
+        </span>
+      ))}
+    </p>
+    <div class="bar">
+      <p data-status role="status">Change the marked words and try it with a sample client.</p>
+      <button class="button" type="submit">Try it with Martha</button>
+    </div>
+    {/* Three slips of paper. Each step that finishes staples the next one. */}
+    <ol>
+      {slots.map(({ options: [first] }) => first && (
+        <li data-row>
+          <p><Icon name={first.icon} size={24} /><strong>{first.app}</strong><em>Ready</em></p>
+          <span>{first.result}</span>
+        </li>
+      ))}
+    </ol>
+  </form>
+</section>
+
+<script>
+  import '../scripts/recipe'
+</script>
+
+<style>
+  .recipe {
+    display: grid;
+    gap: clamp(40px, 5vw, 80px);
+    padding-block: clamp(72px, 6vw, 112px) clamp(96px, 10vw, 168px);
+    background: var(--stock);
+  }
+  h2 {
+    font-size: clamp(24px, 2vw, 34px);
+    line-height: 1.12;
+  }
+  form {
+    display: grid;
+    gap: clamp(40px, 4.4vw, 72px);
+  }
+  .phrase {
+    font: 400 clamp(40px, 7.6vw, 148px) / 1.2 var(--serif);
+    letter-spacing: -0.03em;
+  }
+  .part {
+    display: block;
+  }
+  label {
+    position: relative;
+    white-space: nowrap;
+  }
+  /* Marked with the same pen that marks Martha's name on the papers. */
+  select {
+    max-width: 100%;
+    margin-inline: -0.06em;
+    margin-bottom: -0.16em;
+    padding: 0 0.06em 0.2em;
+    border: 0;
+    border-radius: 0;
+    background: linear-gradient(97deg, transparent 0.12em, var(--pen) 0.16em calc(100% - 0.14em), transparent calc(100% - 0.1em)) 0 58% / 100% 56% no-repeat;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    line-height: 1.2;
+    appearance: none;
+    cursor: pointer;
+    field-sizing: content;
+    transition: background-size var(--fast) var(--ease);
+  }
+  select option {
+    background: #fff;
+    font: 400 17px var(--sans);
+  }
+  .hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 28px;
+  }
+  .bar .button {
+    order: -1;
+    min-height: 56px;
+    padding-inline: 28px;
+    font-size: 18px;
+  }
+  ol {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    position: relative;
+    display: grid;
+    gap: 40px;
+    align-content: space-between;
+    min-height: 188px;
+    padding: 20px 22px 22px;
+    background: var(--sheet);
+    box-shadow: 0 1px 1px rgb(6 24 16 / 0.1), 0 16px 26px -20px rgb(6 24 16 / 0.5);
+  }
+  li p {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  strong {
+    font-weight: 600;
+  }
+  em {
+    margin-left: auto;
+    color: var(--soft);
+    font-style: normal;
+    font-size: 15px;
+  }
+  li span {
+    justify-self: start;
+    max-width: 24ch;
+    font-size: 21px;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  li:global(.done) em {
+    color: var(--green);
+  }
+  li + li::before {
+    position: absolute;
+    top: 50%;
+    left: -44px;
+    z-index: 1;
+    width: 74px;
+    height: 5px;
+    border-radius: 3px;
+    background: linear-gradient(#f4f7f5, #7f8b85 70%, #59635e);
+    box-shadow: 0 5px 5px -2px rgb(6 24 16 / 0.4);
+    opacity: 0;
+    transform: translateY(-46px) scale(1.12);
+    transition: transform 0.34s cubic-bezier(0.6, 0, 0.9, 0.5), opacity 0.12s;
+    content: "";
+  }
+  li:global(.done) + li:global(.done)::before {
+    opacity: 1;
+    transform: none;
+  }
+  @media (hover: hover) {
+    select:hover {
+      background-size: 100% 74%;
+    }
+  }
+  @media (max-width: 820px) {
+    .recipe {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .phrase {
+      font-size: clamp(28px, 9.2vw, 76px);
+      line-height: 1.24;
+    }
+    /* "When" always has its own line, so a shorter option does not move the page. */
+    .part:first-child label {
+      display: block;
+    }
+    ol {
+      grid-template-columns: 1fr;
+    }
+    li {
+      gap: 18px;
+      min-height: 0;
+    }
+    li + li::before {
+      top: -31px;
+      left: 88%;
+      width: 5px;
+      height: 48px;
+      background: linear-gradient(90deg, #f4f7f5, #7f8b85 70%, #59635e);
+    }
+    .bar .button {
+      order: 1;
+      width: 100%;
+      justify-content: center;
+    }
+  }
+  @media (min-width: 600px) and (max-width: 820px) {
+    .phrase {
+      font-size: 8vw;
+    }
+  }
+</style>

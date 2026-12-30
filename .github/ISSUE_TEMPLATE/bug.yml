@@ -1,0 +1,24 @@
+name: Bug or false positive
+description: Something broke, or a rule reported a problem that is not there
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version and system
+      placeholder: shiprage 0.1.0, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you ran and what happened
+      description: Include the command or prompt. For a false positive, add the rule ID and a public URL if you can share it.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true

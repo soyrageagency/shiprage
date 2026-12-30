@@ -1,0 +1,21 @@
+{
+  "name": "example-site-grapa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "lint": "biome check src"
+  },
+  "dependencies": {
+    "@fontsource-variable/special-gothic": "^6.0.0",
+    "@fontsource/hedvig-letters-serif": "^6.0.0",
+    "astro": "^7.5.4"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@biomejs/biome": "^2.6.12",
+    "typescript": "^6.0.3"
+  }
+}

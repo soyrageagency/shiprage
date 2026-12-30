@@ -1,0 +1,7 @@
+---
+import source from '../assets/logo.svg?raw'
+
+const logo = source.replaceAll('#FF4B1F', 'currentColor').replace('<svg', '<svg aria-hidden="true"')
+---
+
+<Fragment set:html={logo} />

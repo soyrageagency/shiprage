@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, viewport-fit=cover">
+<title>Under the page</title>
+<link rel="stylesheet" href="theme.css">
+<script>document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') ?? ''</script>
+<style>
+/* The page is a sheet; it slides down and the menu was underneath all the time. */
+.top { position: fixed; inset: 0 0 auto; z-index: 10; display: flex; align-items: center; justify-content: space-between; height: 76px; padding-inline: var(--nav-gutter); }
+.top button { min-width: 48px; min-height: 48px; }
+.page, .top { transition: transform 0.8s var(--nav-ease); }
+.page { background: var(--nav-surface); }
+html[data-nav-open] { background: var(--nav-accent); overflow: clip; }
+html[data-nav-open]:not(:has(.closing)) .page, html[data-nav-open]:not(:has(.closing)) .top { transform: translateY(min(74svh, 620px)); }
+#menu { width: 100%; max-width: none; height: min(74svh, 620px); margin: 0; padding: 14px var(--nav-gutter) 28px; border: 0; background: var(--nav-accent); color: var(--nav-on-accent); clip-path: inset(0 0 100%); overflow: clip; }
+#menu::backdrop { background: none; }
+#menu[open] { display: grid; grid-template: "nav close" 1fr "nav mail" auto / 1fr auto; clip-path: inset(0); animation: reveal 0.8s var(--nav-ease); }
+#menu.closing { animation: hide 0.8s var(--nav-ease) forwards; }
+@keyframes reveal { from { clip-path: inset(0 0 100%); } }
+@keyframes hide { to { clip-path: inset(0 0 100%); } }
+#menu [data-nav-close] { grid-area: close; place-self: start end; min-width: 48px; min-height: 48px; }
+#menu p { grid-area: mail; align-self: end; }
+#menu nav { grid-area: nav; align-self: end; }
+#menu li a { display: inline-block; padding-block: 2px; font: 400 clamp(46px, 8.6vh, 112px)/1.06 var(--nav-display); letter-spacing: var(--nav-tracking); }
+@media (hover: hover) { #menu ul:hover a { opacity: 0.5; } #menu ul a:hover { opacity: 1; } }
+@media (max-width: 760px) { #menu p { grid-column: 1 / -1; grid-row: 3; padding-top: 18px; } #menu { grid-template-rows: 1fr auto auto; } }
+</style>
+</head>
+<body>
+<!-- component -->
+<header class="top"><a class="brand" href="#work">Atelier Nord</a><button data-nav-open="menu">Menu</button></header>
+<dialog id="menu" aria-label="Menu">
+  <button data-nav-close>Close</button>
+  <nav aria-label="Main"><ul><li><a href="#work">Work</a></li><li><a href="#studio">Studio</a></li><li><a href="#journal">Journal</a></li><li><a href="#contact">Contact</a></li></ul></nav>
+  <p>hello@example.com</p>
+</dialog>
+<!-- /component -->
+  <main class="page">
+    <section id="work"><h1>A quiet place to look at good work</h1></section>
+    <section id="studio"><h2>People, tools and one long table</h2></section>
+    <section id="journal"><h2>Notes written slowly</h2></section>
+    <section id="contact"><h2>Come by on a Thursday</h2></section>
+  </main>
+<script type="module">
+import './nav.js'
+</script>
+</body>
+</html>

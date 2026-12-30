@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, viewport-fit=cover">
+<title>Marker</title>
+<link rel="stylesheet" href="theme.css">
+<script>document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') ?? ''</script>
+<style>
+/* A single line that slides to the link you look at and rests on the section you are in. */
+.marker { position: fixed; inset: 0 0 auto; z-index: 10; display: flex; align-items: center; justify-content: space-between; height: 76px; padding-inline: var(--nav-gutter); background: var(--nav-surface); }
+.marker ul { display: flex; gap: 34px; }
+.marker li a { display: block; padding-block: 14px; }
+.marker li a::after { display: block; height: 2px; background: currentColor; content: ""; scale: 0 1; transform-origin: 100% 0; transition: scale var(--nav-time) var(--nav-ease); }
+.marker li a[aria-current]::after { scale: 1; transform-origin: 0 0; }
+.toggle { display: none; min-width: 48px; min-height: 48px; }
+@media (hover: hover) { .marker ul:hover a::after { scale: 0 1; transform-origin: 100% 0; } .marker ul a:hover::after { scale: 1; transform-origin: 0 0; } }
+@media (max-width: 760px) { .marker nav { display: none; } .toggle { display: block; } .marker { height: 64px; } }
+
+#menu { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 8px var(--nav-gutter) 32px; border: 0; background: var(--nav-ink); color: var(--nav-surface); }
+#menu[open] { display: grid; grid-template-rows: auto 1fr auto; }
+#menu [data-nav-close] { justify-self: end; min-width: 48px; min-height: 48px; }
+#menu ul { display: grid; align-content: center; height: 100%; }
+#menu li { overflow: clip; }
+#menu li a { display: block; padding-block: 6px; font: 400 clamp(52px, 17vw, 96px)/1.04 var(--nav-display); letter-spacing: var(--nav-tracking); animation: up 0.7s var(--nav-ease) backwards; }
+#menu li:nth-child(2) a { animation-delay: 50ms; }
+#menu li:nth-child(3) a { animation-delay: 100ms; }
+#menu li:nth-child(n + 4) a { animation-delay: 150ms; }
+#menu p a { display: inline-block; padding-block: 12px; text-decoration: underline; text-underline-offset: 4px; }
+#menu[open] { animation: open var(--nav-time) var(--nav-ease); }
+#menu.closing { animation: open 0.35s var(--nav-ease) reverse forwards; }
+@keyframes open { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
+@keyframes up { from { transform: translateY(105%); } }
+</style>
+</head>
+<body>
+<!-- component -->
+<header class="marker">
+  <a class="brand" href="#work">Atelier Nord</a>
+  <nav aria-label="Main"><ul><li><a href="#work">Work</a></li><li><a href="#studio">Studio</a></li><li><a href="#journal">Journal</a></li><li><a href="#contact">Contact</a></li></ul></nav>
+  <button class="toggle" data-nav-open="menu">Menu</button>
+</header>
+<dialog id="menu" aria-label="Menu">
+  <button data-nav-close>Close</button>
+  <nav aria-label="Main"><ul><li><a href="#work">Work</a></li><li><a href="#studio">Studio</a></li><li><a href="#journal">Journal</a></li><li><a href="#contact">Contact</a></li></ul></nav>
+  <p>Calle del Mar 14, Valencia<br><a href="mailto:hello@example.com">hello@example.com</a></p>
+</dialog>
+<!-- /component -->
+  <main class="page">
+    <section id="work"><h1>A quiet place to look at good work</h1></section>
+    <section id="studio"><h2>People, tools and one long table</h2></section>
+    <section id="journal"><h2>Notes written slowly</h2></section>
+    <section id="contact"><h2>Come by on a Thursday</h2></section>
+  </main>
+<script type="module">
+import { follow } from './nav.js'
+follow(document.querySelectorAll('.marker li a'))
+</script>
+</body>
+</html>

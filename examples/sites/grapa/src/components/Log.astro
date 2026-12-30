@@ -1,0 +1,221 @@
+---
+const runs = [
+  ['10:31', 'Payment to accounts', 'Carol Vance', 'Done'],
+  ['10:04', 'Booking to invoice', 'Martha Reed', 'Done'],
+  ['9:47', 'Booking to invoice', 'Ian Rowe', 'Done'],
+  ['9:20', 'Email to record', 'Dan Pierce', 'Done'],
+  ['8:52', 'Booking to invoice', 'Lewis Ford', 'Done'],
+] as const
+---
+
+<section class="log wrap" id="log">
+  <div class="intro">
+    <h2>If something fails, <span>you know before your client does.</span></h2>
+    <p>Every step is written down. When one fails, grapa stops, tells you why and waits until you fix it. Nothing gets lost and nothing is sent twice.</p>
+  </div>
+
+  <div class="book">
+    <div class="head" aria-hidden="true"><span>Time</span><span>Recipe</span><span>Client</span><span>Status</span></div>
+    <div class="row failed" data-failed>
+      <span>10:38</span><strong>Booking to invoice</strong><span>Nora Gill</span><em data-state>Stopped</em>
+      <form data-fix novalidate>
+        <label for="mail" data-hint>Nora’s email does not exist. Is a letter missing?</label>
+        <div>
+          <input id="mail" name="mail" type="email" value="nora.gill@example.c" autocomplete="off" aria-describedby="fault" />
+          <button class="button" type="submit">Fix and run again</button>
+        </div>
+        <p id="fault" role="alert" data-fault></p>
+      </form>
+    </div>
+    {runs.map(([time, recipe, client, state]) => (
+      <div class="row"><span>{time}</span><strong>{recipe}</strong><span>{client}</span><em>{state}</em></div>
+    ))}
+  </div>
+</section>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-fix]')
+  form?.addEventListener('submit', event => {
+    event.preventDefault()
+    const field = form.elements.namedItem('mail') as HTMLInputElement
+    const fault = form.querySelector('[data-fault]') as HTMLElement
+    const good = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(field.value.trim())
+    field.setAttribute('aria-invalid', String(!good))
+    fault.textContent = good ? '' : 'That is not a full email address yet. Try nora.gill@example.com.'
+    if (!good) return field.focus()
+    const row = form.closest('[data-failed]') as HTMLElement
+    row.classList.remove('failed')
+    const state = row.querySelector('[data-state]') as HTMLElement
+    state.textContent = 'Done'
+    const note = document.createElement('p')
+    note.className = 'note'
+    note.role = 'status'
+    note.tabIndex = -1
+    note.textContent = `Invoice sent to ${field.value.trim()}. The rest of the recipe went on by itself.`
+    form.replaceWith(note)
+    note.focus()
+  })
+</script>
+
+<style>
+  .log {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 64px clamp(40px, 6vw, 112px);
+    background: var(--desk);
+    color: #fff;
+    overflow: clip;
+  }
+  .intro {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    padding-block: clamp(96px, 11vw, 176px) 64px;
+  }
+  .intro h2 {
+    font-size: clamp(38px, 4.4vw, 84px);
+  }
+  .intro h2 span {
+    display: block;
+    color: #a5d1b7;
+  }
+  .intro p {
+    max-width: 38ch;
+    font-size: clamp(18px, 1.25vw, 24px);
+    text-wrap: pretty;
+    margin-top: 28px;
+  }
+  /* The log is printed on a roll that comes from the section above and goes on below. */
+  .book {
+    --hole: radial-gradient(circle at 50% 50%, var(--desk) 5px, transparent 5.6px);
+    padding: clamp(96px, 11vw, 176px) 52px clamp(72px, 8vw, 128px);
+    background:
+      var(--hole) 10px 0 / 22px 28px repeat-y,
+      var(--hole) calc(100% - 10px) 0 / 22px 28px repeat-y,
+      var(--stock);
+    box-shadow: 0 0 50px -10px rgb(0 0 0 / 0.6);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .head,
+  .row {
+    display: grid;
+    grid-template-columns: 68px 1.3fr 1fr 84px;
+    align-items: center;
+    column-gap: 16px;
+  }
+  .head {
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--ink);
+    color: var(--soft);
+    font-size: 15px;
+  }
+  .head span:last-child {
+    text-align: right;
+  }
+  .row {
+    padding-block: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  strong {
+    font-weight: 600;
+  }
+  em {
+    color: #086535;
+    font-style: normal;
+    text-align: right;
+  }
+  .failed {
+    padding-block: 28px 32px;
+  }
+  .failed em {
+    color: #a8201a;
+    font-weight: 600;
+  }
+  form,
+  .log :global(.note) {
+    grid-column: 2 / -1;
+    margin-top: 18px;
+  }
+  .log :global(.note) {
+    outline: 0;
+    text-wrap: balance;
+    color: var(--soft);
+  }
+  form div {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid #7d8b82;
+    border-radius: var(--radius);
+    background: #fff;
+  }
+  input[aria-invalid="true"] {
+    border-color: #a8201a;
+  }
+  form p {
+    color: #a8201a;
+    font-size: 15px;
+  }
+  form p:not(:empty) {
+    margin-top: 8px;
+  }
+  @media (max-width: 1080px) {
+    .log {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .intro {
+      position: static;
+      padding-bottom: 56px;
+    }
+    .book {
+      padding-block: 56px 72px;
+    }
+  }
+  @media (max-width: 640px) {
+    .book {
+      margin-inline: calc(12px - var(--gutter));
+      padding-inline: 38px;
+    }
+    .head {
+      display: none;
+    }
+    .row {
+      grid-template-columns: 52px 1fr auto;
+      gap: 4px 8px;
+    }
+    .row > span:nth-of-type(2) {
+      grid-row: 2;
+      grid-column: 2;
+      color: var(--soft);
+    }
+    .row > em {
+      grid-row: 1;
+      grid-column: 3;
+    }
+    form,
+    .log :global(.note) {
+      grid-column: 1 / -1;
+    }
+    form div {
+      flex-direction: column;
+    }
+    input {
+      flex: none;
+    }
+    form .button {
+      justify-content: center;
+    }
+  }
+  label {
+    display: block;
+    text-wrap: balance;
+  }
+</style>

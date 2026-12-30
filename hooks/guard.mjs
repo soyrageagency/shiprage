@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+// PreToolUse guard for client projects. Zero dependencies.
+//
+//   node guard.mjs secrets   (Write | Edit | MultiEdit)
+//   node guard.mjs git       (Bash)
+//
+// Claude Code passes the tool call as JSON on stdin. Exit code 2 blocks the call
+// and the message on stderr is shown to Claude, so it can correct course.
+
+import { execFileSync } from 'node:child_process';
+import { basename } from 'node:path';
+
+// Branches that usually deploy a live site.
+const PROTECTED = /^(main|master|production|prod|live|release)$/;
+
+const mode = process.argv[2];
+const input = JSON.parse(await readStdin() || '{}');
+const tool = input.tool_input ?? {};
+
+if (mode === 'secrets') checkSecrets();
+else if (mode === 'git') checkGit();
+process.exit(0);
+
+// --- secrets -----------------------------------------------------------------
+// High-confidence formats only. A guard that cries wolf gets disabled.
+function checkSecrets() {
+  const file = tool.file_path ?? '';
+  const name = basename(file);
+  // Local env files are where secrets belong; templates are not.
+  if (/^\.env(\.|$)/.test(name) && !/\.(example|sample|template|dist)$/.test(name)) return;
+
+  const text = [tool.content, tool.new_string, ...(tool.edits ?? []).map(e => e.new_string)].filter(Boolean).join('\n');
+  const patterns = [
+    ['Stripe live secret key', /\b(sk|rk)_live_[0-9a-zA-Z]{20,}\b/],
+    ['AWS access key', /\bAKIA[0-9A-Z]{16}\b/],
+    ['GitHub token', /\b(ghp|gho|ghu|ghs|ghr)_[0-9A-Za-z]{36}\b|\bgithub_pat_[0-9A-Za-z_]{60,}\b/],
+    ['Anthropic API key', /\bsk-ant-[0-9A-Za-z\-_]{40,}\b/],
+    ['OpenAI API key', /\bsk-(proj-)?[0-9A-Za-z\-_]{40,}\b/],
+    ['Google API key', /\bAIza[0-9A-Za-z\-_]{35}\b/],
+    ['Slack token', /\bxox[abprs]-[0-9A-Za-z-]{10,}\b/],
+    ['private key', /-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/],
+  ];
+  const hit = patterns.find(([, re]) => re.test(text));
+  if (hit) {
+    block(`shiprage guard: this edit to ${file || 'a file'} contains what looks like a ${hit[0]}. ` +
+      'Put the value in .env (gitignored) and read it from the environment instead.');
+  }
+}
+
+// --- git ---------------------------------------------------------------------
+function checkGit() {
+  const cmd = String(tool.command ?? '');
+  for (const part of cmd.split(/&&|\|\||;|\n/)) {
+    const words = part.trim().split(/\s+/);
+    const i = words.indexOf('push');
+    if (words[0] !== 'git' || i === -1) continue;
+    const force = words.some(w => w === '-f' || w === '--force' || w.startsWith('--force-with-lease') || /^\+/.test(w));
+    if (!force) continue;
+
+    const refs = words.slice(i + 1).filter(w => !w.startsWith('-'));
+    const targets = refs.length >= 2 ? refs.slice(1).map(r => r.replace(/^\+/, '').split(':').pop()) : [currentBranch()];
+    const bad = targets.find(t => t && PROTECTED.test(t));
+    if (bad) {
+      block(`shiprage guard: force-push to "${bad}" blocked. That branch usually deploys the client's live site. ` +
+        'Push a new branch and open a pull request, or ask the user to run it themselves.');
+    }
+  }
+}
+
+function currentBranch() {
+  try {
+    return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return '';
+  }
+}
+
+// --- io ----------------------------------------------------------------------
+function block(message) {
+  process.stderr.write(message + '\n');
+  process.exit(2);
+}
+
+async function readStdin() {
+  let data = '';
+  for await (const chunk of process.stdin) data += chunk;
+  return data;
+}

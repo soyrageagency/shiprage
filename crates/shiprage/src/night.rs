@@ -1,0 +1,218 @@
+//! Works through the clients while nobody is watching. One Claude Code session per client, a few
+//! at a time, each with a log; in the morning there is one page to read.
+//!
+//! It only does work a person has already decided: a demo once the interview is closed, the real
+//! site once the client has approved the demo. It never approves, sends or publishes.
+
+use std::collections::VecDeque;
+use std::fmt::Write as _;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
+
+use anyhow::{Context, Result, bail};
+
+use crate::client::{Client, Stage, Studio};
+use crate::interview::open_questions;
+
+pub struct Options {
+    pub jobs: usize,
+    /// Stop a session that takes longer than this.
+    pub limit: Duration,
+    pub permission_mode: String,
+    pub plugin: Option<PathBuf>,
+    /// Only these clients. Empty: all of them.
+    pub only: Vec<String>,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Task {
+    Demo,
+    Site,
+    /// Nothing an agent may do alone, and why.
+    Wait(String),
+}
+
+pub fn task(studio: &Studio, c: &Client) -> Task {
+    let interview = std::fs::read_to_string(studio.0.join(&c.slug).join("docs/interview.md")).ok();
+    match (c.stage, open_questions(interview.as_deref()), &c.demo_approved) {
+        (_, None, _) => Task::Wait("no interview yet".into()),
+        (Stage::Interview, Some(n), _) if n > 0 => Task::Wait(format!("{n} questions open in docs/interview.md")),
+        (Stage::Interview | Stage::Direction, ..) => Task::Demo,
+        (Stage::Demo, _, None) => Task::Wait("the client has not answered the demo".into()),
+        (Stage::Demo, _, Some(_)) => Task::Site,
+        (Stage::Build, ..) => Task::Site,
+        (Stage::Launch | Stage::Live, ..) => Task::Wait("the next step needs you".into()),
+    }
+}
+
+fn prompt(c: &Client, task: &Task) -> String {
+    let job = match task {
+        Task::Site => {
+            "The client approved the demo. Move it to stage build if it is not there, and build the real site in site/ \
+                       with every page in the blueprint, PROJECT.md and the console signature."
+        }
+        _ => {
+            "Build the demo in demo/: the opening and one or two complete sections, working and labelled as a demo. If no \
+              direction is chosen, choose the one that fits the interview best and write why in docs/direction.md. When it \
+              passes review, move the client to stage demo."
+        }
+    };
+    format!(
+        "Work on the shiprage client `{slug}` (clients/{slug}, port {port}) as the client-builder agent of the shiprage plugin \
+         describes. {job}\n\nNobody can answer questions now. Where a fact is missing write a [CLIENT: ...] marker and add it to \
+         docs/questions-for-client.md. Work only inside clients/{slug}. Do not approve anything, contact anyone, publish or push. \
+         Review the result as the design-reviewer agent describes and fix what it finds, twice. Save what is unfinished with \
+         `shiprage client note`. Finish with a report of at most ten lines: what exists, where, what you could not check.",
+        slug = c.slug,
+        port = c.port
+    )
+}
+
+pub fn plan(studio: &Studio, only: &[String]) -> Result<Vec<(Client, Task)>> {
+    for slug in only {
+        studio.get(slug)?;
+    }
+    let clients = studio.list()?.into_iter().filter(|c| only.is_empty() || only.contains(&c.slug));
+    Ok(clients.map(|c| (c.clone(), task(studio, &c))).collect())
+}
+
+struct Running {
+    client: Client,
+    child: Child,
+    started: Instant,
+    log: PathBuf,
+}
+
+pub fn run(studio: &Studio, opt: &Options, mut say: impl FnMut(&str)) -> Result<PathBuf> {
+    let mut report = format!("# Night of {}\n", crate::today());
+    let mut queue = VecDeque::new();
+    for (client, task) in plan(studio, &opt.only)? {
+        match task {
+            Task::Wait(why) => {
+                let _ = write!(report, "\n## {}\n\nNot touched: {why}.\n", client.name);
+            }
+            task => queue.push_back((client, task)),
+        }
+    }
+    let mut running: Vec<Running> = Vec::new();
+    while !queue.is_empty() || !running.is_empty() {
+        while running.len() < opt.jobs.max(1) {
+            let Some((client, task)) = queue.pop_front() else { break };
+            say(&format!("{}: started", client.name));
+            running.push(start(studio, client, &task, opt)?);
+        }
+        std::thread::sleep(Duration::from_millis(500));
+        let mut still = Vec::new();
+        for mut r in running {
+            let end = match r.child.try_wait()? {
+                Some(status) if status.success() => "finished",
+                Some(_) => "stopped with an error",
+                None if r.started.elapsed() > opt.limit => {
+                    let _ = r.child.kill();
+                    let _ = r.child.wait();
+                    "stopped at the time limit; continue it by hand"
+                }
+                None => {
+                    still.push(r);
+                    continue;
+                }
+            };
+            let minutes = r.started.elapsed().as_secs() / 60;
+            say(&format!("{}: {end} after {minutes} min", r.client.name));
+            let text = std::fs::read_to_string(&r.log).unwrap_or_default();
+            let _ = write!(
+                report,
+                "\n## {}\n\n{end}, {minutes} min. Log: `{}`\n\n{}\n",
+                r.client.name,
+                r.log.display(),
+                tail(&text)
+            );
+        }
+        running = still;
+    }
+    report.push_str("\nNothing was sent, approved or published. Look at each demo before the client does.\n");
+    let file = studio.0.join("morning.md");
+    std::fs::write(&file, report)?;
+    Ok(file)
+}
+
+fn start(studio: &Studio, client: Client, task: &Task, opt: &Options) -> Result<Running> {
+    let folder = studio.0.join(&client.slug).join("docs/night");
+    std::fs::create_dir_all(&folder)?;
+    let log = folder.join(format!("{}.log", crate::today()));
+    let out = std::fs::File::create(&log)?;
+    let mut command = claude();
+    command.args(["-p", &prompt(&client, task), "--permission-mode", &opt.permission_mode]);
+    command.env("SHIPRAGE_NIGHT", "1"); // `shiprage server` refuses to work at night
+    if let Some(plugin) = &opt.plugin {
+        command.arg("--plugin-dir").arg(plugin);
+    }
+    // Run where `clients/` is, so the paths in the skills work.
+    let home = std::fs::canonicalize(&studio.0)?;
+    command.current_dir(crate::pack::print::plain(home.parent().unwrap_or(Path::new("."))));
+    let child = command
+        .stdin(Stdio::null())
+        .stderr(out.try_clone()?)
+        .stdout(out)
+        .spawn()
+        .context("cannot start Claude Code. Is `claude` installed and signed in?")?;
+    Ok(Running { client, child, started: Instant::now(), log })
+}
+
+/// Claude Code, wherever it was installed from.
+pub fn claude() -> Command {
+    let named = std::env::var_os("SHIPRAGE_CLAUDE");
+    if let Some(path) = named {
+        return Command::new(path);
+    }
+    let paths = std::env::var_os("PATH").unwrap_or_default();
+    let names: &[&str] = if cfg!(windows) { &["claude.exe", "claude.cmd"] } else { &["claude"] };
+    let found = std::env::split_paths(&paths).flat_map(|p| names.iter().map(move |n| p.join(n))).find(|p| p.is_file());
+    Command::new(found.unwrap_or_else(|| "claude".into()))
+}
+
+pub fn check_mode(mode: &str) -> Result<()> {
+    if !["auto", "acceptEdits", "dontAsk", "bypassPermissions"].contains(&mode) {
+        bail!("unknown permission mode `{mode}`");
+    }
+    if mode == "bypassPermissions" && std::env::var_os("SHIPRAGE_CONTAINER").is_none() {
+        bail!(
+            "bypassPermissions lets a session do anything on this computer. It is only accepted inside the shiprage container"
+        );
+    }
+    Ok(())
+}
+
+fn tail(text: &str) -> String {
+    let lines: Vec<&str> = text.trim().lines().collect();
+    lines[lines.len().saturating_sub(14)..].join("\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_does_what_a_person_has_decided() {
+        let root = std::env::temp_dir().join(format!("shiprage-test-night-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let s = Studio(root.clone());
+        let slug = s.create("Lola", "es").unwrap().slug;
+        let now = || task(&s, &s.get(&slug).unwrap());
+        assert_eq!(now(), Task::Wait("no interview yet".into()));
+
+        let file = root.join("lola/docs/interview.md");
+        std::fs::write(&file, crate::interview::document("Lola", &[], false)).unwrap();
+        assert!(matches!(now(), Task::Wait(why) if why.contains("10 questions")));
+        std::fs::write(&file, "# Lola\n\nAll settled.\n").unwrap();
+        assert_eq!(now(), Task::Demo);
+
+        s.stage(&slug, Stage::Demo).unwrap();
+        assert!(matches!(now(), Task::Wait(_)), "no answer from the client is not a yes");
+        s.approve(&slug, "Lola", "call").unwrap();
+        assert_eq!(now(), Task::Site);
+        assert!(plan(&s, &["nobody".into()]).is_err());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+}

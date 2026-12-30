@@ -1,0 +1,15 @@
+{
+  "name": "nowrage",
+  "owner": {
+    "name": "NowRage",
+    "url": "https://nowrage.net"
+  },
+  "plugins": [
+    {
+      "name": "shiprage",
+      "source": "./",
+      "description": "Build client websites end to end with Claude Code, from brief to launch."
+    }
+  ],
+  "description": "Free Claude Code plugins by NowRage for building and shipping client websites."
+}

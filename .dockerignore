@@ -1,0 +1,15 @@
+*
+!Cargo.toml
+!Cargo.lock
+!crates
+!.claude-plugin
+!agents
+!commands
+!hooks
+!skills
+!studio
+!ui
+!templates
+**/target
+**/node_modules
+studio/examples

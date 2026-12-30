@@ -1,0 +1,39 @@
+# Changelog
+
+All notable changes are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/). See [docs/releasing.md](docs/releasing.md) for
+what goes into a release.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-30
+
+First public release.
+
+### Highlights
+- Claude Code plugin that runs a client website project from a one-line request to handoff.
+- `shiprage scan`, a Rust audit engine: 60 pages in under a second on a home connection.
+
+### Added
+- Skills: design-direction, client-brief, site-blueprint, build-standards, motion-direction,
+  seo-ai-search, eu-compliance, craft-gate, launch-gate, deploy, handoff, design-import,
+  brand-kit, client-presentation, client-interview, studio, art-direction, navigation, scroll-experience,
+  site-copy, backend, client-proposal, project-docs.
+- Commands: `/shiprage:new`, `/shiprage:scan`, `/shiprage:from-design`, `/shiprage:brand`,
+  `/shiprage:present`, `/shiprage:gate`, `/shiprage:launch`, `/shiprage:handoff`, `/shiprage:interview`,
+  `/shiprage:study`, `/shiprage:propose`, `/shiprage:clients`, `/shiprage:deploy`.
+- `shiprage pack`: brand kit from `brand.json` (guidelines PDF, logos, icons, swatches, mockups, ZIP).
+  Accepts your own HTML manual, scenes, patterns and social images.
+- `shiprage raster`: SVG to PNG with your fonts.
+- `shiprage shot`: desktop and phone screenshots with the installed browser.
+- `studio/`: Blender scenes built from the same geometry as the logo.
+- Two example websites, Onda (hair salon) and grapa (software), and three example brands. All fictional.
+- `shiprage client`, `study`, `phone`, `map`, `sign`, `server` and `night`, and a board in the terminal.
+- Technical document as a PDF: diagrams, API, database, security, operations and changelog.
+- `templates/booking`: tested booking API. `templates/server`: hardening and monitoring for a VPS.
+- `docker/`: a container that works on approved clients at night.
+- Agents: client-builder, design-reviewer, craft-reviewer, seo-strategist, performance-engineer.
+- Hooks: plain-language intent detection in a dozen languages, secret guard, branch guard.
+- Engine areas: security, performance, SEO, accessibility, AI search, AI slop (six languages).
+- Markdown and JSON reports, `--fail-under` for CI.

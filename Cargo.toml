@@ -1,0 +1,14 @@
+[workspace]
+resolver = "3"
+members = ["crates/shiprage"]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"
+
+# Rendering pages with unoptimised resvg makes the tests take minutes instead of seconds.
+[profile.dev.package."*"]
+opt-level = 3

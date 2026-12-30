@@ -1,0 +1,73 @@
+{
+  "name": "nácar",
+  "tagline": "Layer by layer",
+  "language": "en",
+  "essence": "An aesthetic clinic that works on skin little by little, with a plan for the whole year.",
+  "version": "1.0",
+  "agency": {
+    "name": "NowRage",
+    "url": "https://nowrage.net"
+  },
+  "logo": {
+    "svg": "logo.svg",
+    "reversed": "logo-reversed.svg",
+    "mark": "mark.svg",
+    "rationale": "Nacre forms layer by layer, the way skin is looked after. The accent on the “á” is the pearl: without it the Spanish word is misspelt, so it can never be removed."
+  },
+  "colors": [
+    {
+      "name": "Wine",
+      "hex": "#4B0A1E",
+      "role": "Primary",
+      "why": "The dark ground on which a pearl is really seen."
+    },
+    {
+      "name": "Nacre",
+      "hex": "#F4ECE8",
+      "role": "Background",
+      "why": "The inside of the shell."
+    },
+    {
+      "name": "Blush",
+      "hex": "#EFB8AE",
+      "role": "Support",
+      "why": "Skin after a walk, not after a filter."
+    },
+    {
+      "name": "Seaweed",
+      "hex": "#B9D3CB",
+      "role": "Support",
+      "why": "The green nacre shows when you turn it."
+    },
+    {
+      "name": "Coral",
+      "hex": "#E4644F",
+      "role": "Accent",
+      "why": "The neighbour of the pearl on the sea bed."
+    }
+  ],
+  "fonts": [
+    {
+      "family": "Imbue",
+      "role": "Headlines",
+      "weight": 260,
+      "licence": "SIL OFL 1.1",
+      "source": "https://fonts.google.com/specimen/Imbue",
+      "why": "Tall and thin, with strokes that almost vanish, like the edge of a layer."
+    },
+    {
+      "family": "General Sans",
+      "role": "Text",
+      "weight": 500,
+      "licence": "ITF Free Font License",
+      "source": "https://www.fontshare.com/fonts/general-sans",
+      "why": "Clear in treatments, times and prices."
+    }
+  ],
+  "mockups": [
+    "scenes"
+  ],
+  "patterns": [
+    "patterns"
+  ]
+}

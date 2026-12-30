@@ -1,0 +1,39 @@
+# docker compose -f docker/compose.yml run --rm studio          the studio in the terminal
+# docker compose -f docker/compose.yml run --rm studio claude   Claude Code, to sign in the first time
+# docker compose -f docker/compose.yml run --rm -d night        work through the clients
+name: shiprage
+
+x-base: &base
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+  image: shiprage
+  init: false
+  volumes:
+    - ../../shiprage-work:/work
+    - claude:/home/node/.claude
+  environment:
+    # Only one of them, and only if you do not sign in inside the container.
+    - CLAUDE_CODE_OAUTH_TOKEN
+    - ANTHROPIC_API_KEY
+    - SHIPRAGE_PERMISSION_MODE=${SHIPRAGE_PERMISSION_MODE:-auto}
+  # Everything a session can touch is /work: no privileges, no Docker socket, no other folders.
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  shm_size: 1gb
+  mem_limit: 6g
+  pids_limit: 1024
+
+services:
+  studio:
+    <<: *base
+    stdin_open: true
+    tty: true
+    # See the demos through an SSH tunnel: ssh -L 4401:localhost:4401 your-server
+    ports: ["127.0.0.1:4401-4420:4401-4420"]
+  night:
+    <<: *base
+    command: ["shiprage", "night", "--jobs", "${JOBS:-2}", "--limit", "${LIMIT:-180}"]
+
+volumes:
+  claude:

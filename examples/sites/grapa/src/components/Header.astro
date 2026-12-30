@@ -1,0 +1,172 @@
+---
+import Logo from './Logo.astro'
+
+const links = [
+  ['#how', 'How it works'],
+  ['#recipe', 'Write a recipe'],
+  ['#log', 'If something fails'],
+] as const
+---
+
+<header class="wrap">
+  <a class="logo" href="#top" aria-label="grapa, back to top"><Logo /></a>
+  <nav aria-label="Main">{links.map(([href, text]) => <a {href}>{text}</a>)}</nav>
+  <a class="button" href="#recipe">Try a recipe</a>
+  <button class="open" type="button" data-open-menu>Menu</button>
+</header>
+
+{/* On a phone the menu is a slip of paper stapled to the top of the screen. */}
+<dialog data-menu aria-label="Menu">
+  <div class="slip">
+    <button type="button" data-close-menu>Close</button>
+    <nav aria-label="Menu">{links.map(([href, text]) => <a {href}>{text}</a>)}</nav>
+    <a class="button" href="#recipe">Try a recipe</a>
+  </div>
+</dialog>
+
+<script>
+  const menu = document.querySelector<HTMLDialogElement>('[data-menu]')
+  document.querySelector('[data-open-menu]')?.addEventListener('click', () => menu?.showModal())
+  menu?.addEventListener('click', event => {
+    const target = event.target as Element
+    if (target === menu || target.closest('a, [data-close-menu]')) menu.close()
+  })
+</script>
+
+<style>
+  header {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    height: 88px;
+    color: #fff;
+  }
+  .logo {
+    display: grid;
+    align-items: center;
+    height: 48px;
+    margin-right: auto;
+  }
+  .logo :global(svg) {
+    width: auto;
+    height: 32px;
+  }
+  header nav {
+    display: flex;
+    gap: 28px;
+    font-size: 16px;
+  }
+  nav a {
+    padding-block: 12px;
+    text-decoration: none;
+  }
+  header .button {
+    min-height: 46px;
+    padding-inline: 18px;
+    background: #fff;
+    color: var(--ink);
+  }
+  .open {
+    display: none;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 18px;
+  }
+  header :focus-visible {
+    outline-color: #fff;
+  }
+  @media (hover: hover) {
+    header nav a:hover {
+      text-decoration: underline;
+      text-underline-offset: 6px;
+    }
+    header .button:hover {
+      background: var(--lemon);
+    }
+  }
+  @media (max-width: 820px) {
+    header {
+      height: 72px;
+    }
+    header nav,
+    header .button {
+      display: none;
+    }
+    .open {
+      display: block;
+    }
+  }
+
+  dialog {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0 10px 40px;
+    border: 0;
+    background: none;
+    overflow: clip;
+  }
+  dialog::backdrop {
+    background: rgb(3 19 11 / 0.62);
+  }
+  .slip {
+    position: relative;
+    display: grid;
+    padding: 12px 20px 20px;
+    background: var(--stock);
+    box-shadow: 0 24px 50px -20px rgb(0 0 0 / 0.7);
+    color: var(--ink);
+    transform-origin: 50% 0;
+  }
+  .slip::before {
+    position: absolute;
+    top: 14px;
+    left: calc(50% - 34px);
+    width: 68px;
+    height: 5px;
+    border-radius: 3px;
+    background: linear-gradient(#f4f7f5, #7f8b85 70%, #59635e);
+    box-shadow: 0 5px 5px -2px rgb(6 24 16 / 0.4);
+    content: "";
+  }
+  .slip > button {
+    justify-self: end;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 18px;
+  }
+  .slip nav {
+    display: grid;
+    padding-block: 12px 28px;
+  }
+  .slip nav a {
+    padding-block: 14px;
+    border-bottom: 1px solid var(--line);
+    font: 400 38px / 1.05 var(--serif);
+    letter-spacing: -0.02em;
+  }
+  .slip .button {
+    justify-content: center;
+    min-height: 56px;
+    font-size: 18px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] .slip {
+      animation: hang 0.55s var(--ease);
+    }
+  }
+  @keyframes hang {
+    from {
+      transform: perspective(900px) rotateX(-74deg);
+      opacity: 0;
+    }
+  }
+</style>

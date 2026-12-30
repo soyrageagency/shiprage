@@ -1,0 +1,19 @@
+---
+import Booking from '../components/Booking.astro'
+import Colour from '../components/Colour.astro'
+import Footer from '../components/Footer.astro'
+import Header from '../components/Header.astro'
+import Opening from '../components/Opening.astro'
+import Prices from '../components/Prices.astro'
+import Base from '../layouts/Base.astro'
+---
+
+<Base title="Onda, hair cut the way it falls" description="A hair salon for straight, wavy and curly hair. See how yours falls, what we do to it and what it costs, and book a chair.">
+  <main>
+    <Opening><Header /></Opening>
+    <Prices />
+    <Colour />
+    <Booking />
+  </main>
+  <Footer />
+</Base>

@@ -1,0 +1,30 @@
+{
+  "name": "shiprage",
+  "version": "0.1.0",
+  "description": "Brands and websites for clients, from one sentence to launch: interview, brand kit, demo, website, backend, launch and handoff, with a memory for each client. Ships with a Rust engine.",
+  "author": {
+    "name": "NowRage",
+    "url": "https://nowrage.net"
+  },
+  "homepage": "https://github.com/soyrageagency/shiprage",
+  "repository": "https://github.com/soyrageagency/shiprage",
+  "license": "AGPL-3.0-only",
+  "keywords": [
+    "web-agency",
+    "brand-kit",
+    "logo",
+    "websites",
+    "seo",
+    "accessibility",
+    "performance",
+    "astro",
+    "launch-checklist",
+    "audit"
+  ],
+  "network": {
+    "hosts": [
+      "raw.githubusercontent.com",
+      "github.com"
+    ]
+  }
+}

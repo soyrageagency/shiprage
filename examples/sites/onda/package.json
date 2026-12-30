@@ -1,0 +1,20 @@
+{
+  "name": "example-site-onda",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "lint": "biome check src"
+  },
+  "dependencies": {
+    "@fontsource-variable/ysabeau": "^6.0.1",
+    "astro": "^7.5.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@biomejs/biome": "^2.6.12",
+    "typescript": "^6.0.3"
+  }
+}

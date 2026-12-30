@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, viewport-fit=cover">
+<title>Dock</title>
+<link rel="stylesheet" href="theme.css">
+<script>document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') ?? ''</script>
+<style>
+.page section { padding-bottom: 132px; }
+/* One object at thumb height that grows instead of opening a second layer. */
+.dock { --h: 60px; position: fixed; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 10; width: min(420px, 100% - 28px); translate: -50% 0; border-radius: calc(var(--nav-radius) + 4px); background: var(--nav-ink); color: var(--nav-surface); box-shadow: 0 18px 44px -18px rgb(0 0 0 / 0.55); overflow: clip; }
+.bar { display: flex; align-items: center; gap: 14px; height: var(--h); padding: 0 8px 0 20px; }
+.here { margin-left: auto; opacity: 0.7; }
+.bar button { min-width: 92px; height: 44px; border-radius: var(--nav-radius); background: var(--nav-surface); color: var(--nav-ink); }
+.panel { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows var(--nav-time) var(--nav-ease), visibility 0s var(--nav-time); }
+.panel::before { content: none; }
+.panel > nav { min-height: 0; overflow: clip; }
+.panel ul { padding: 14px 20px 6px; }
+.panel li a { display: block; padding-block: 9px; border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent); font: 400 34px/1.15 var(--nav-display); letter-spacing: var(--nav-tracking); }
+.panel p { height: 0; padding-inline: 20px; overflow: clip; opacity: 0; transition: opacity 0.2s, height var(--nav-time) var(--nav-ease); font-size: 15px; }
+.open .panel { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+.open .panel p { height: 44px; padding-top: 10px; opacity: 0.75; }
+@media (hover: hover) { .panel li a { transition: padding-left 0.3s var(--nav-ease); } .panel li a:hover { padding-left: 10px; } }
+</style>
+</head>
+<body>
+<!-- component -->
+<div class="dock" data-dock>
+  <div class="panel" id="panel" inert>
+    <nav aria-label="All pages"><ul><li><a href="#work">Work</a></li><li><a href="#studio">Studio</a></li><li><a href="#journal">Journal</a></li><li><a href="#contact">Contact</a></li></ul></nav>
+    <p>Open Thursday to Sunday, 11 to 19</p>
+  </div>
+  <div class="bar">
+    <a class="brand" href="#work">Nord</a>
+    <span class="here" aria-hidden="true">Work</span>
+    <button aria-expanded="false" aria-controls="panel"><span>Menu</span></button>
+  </div>
+</div>
+<!-- /component -->
+  <main class="page">
+    <section id="work"><h1>A quiet place to look at good work</h1></section>
+    <section id="studio"><h2>People, tools and one long table</h2></section>
+    <section id="journal"><h2>Notes written slowly</h2></section>
+    <section id="contact"><h2>Come by on a Thursday</h2></section>
+  </main>
+<script type="module">
+import { follow } from './nav.js'
+const dock = document.querySelector('[data-dock]')
+const button = dock.querySelector('button')
+const panel = dock.querySelector('.panel')
+function set(open) {
+  dock.classList.toggle('open', open)
+  panel.inert = !open
+  button.setAttribute('aria-expanded', String(open))
+  button.firstElementChild.textContent = open ? 'Close' : 'Menu'
+}
+button.addEventListener('click', () => set(!dock.classList.contains('open')))
+panel.addEventListener('click', (e) => e.target.closest('a') && set(false))
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !dock.classList.contains('open')) return
+  set(false)
+  button.focus()
+})
+document.addEventListener('pointerdown', (e) => dock.contains(e.target) || set(false))
+follow(panel.querySelectorAll('a'), (link) => { dock.querySelector('.here').textContent = link?.textContent ?? '' })
+</script>
+</body>
+</html>

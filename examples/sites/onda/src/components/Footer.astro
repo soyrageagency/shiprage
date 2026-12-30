@@ -1,0 +1,62 @@
+---
+import { hours } from '../data/salon'
+import { clock } from '../scripts/diary'
+import Logo from './Logo.astro'
+---
+
+<footer class="wrap" id="find">
+  <div class="facts">
+    <p>Tuesday to Saturday<br />{clock(hours.opens)} to {clock(hours.closes)}</p>
+    <p>14 Lantern Street<br />The door with the curl on it</p>
+    <nav aria-label="Footer">
+      <a href="#top">Your hair</a>
+      <a href="#prices">Prices</a>
+      <a href="#colour">Colour</a>
+      <a href="#book">Book a chair</a>
+    </nav>
+  </div>
+  <div class="sign"><Logo /></div>
+  <p class="note">Onda is Spanish for wave. It is also a fictional salon: the address, the prices and the diary are examples. Made with <a href="https://github.com/soyrageagency/shiprage">shiprage</a>, by <a href="https://nowrage.net/?utm_source=github&utm_medium=example&utm_campaign=onda">NowRage</a>.</p>
+</footer>
+
+<style>
+  footer {
+    padding-block: clamp(64px, 6vw, 112px) 32px;
+    background: var(--copper);
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px clamp(40px, 7vw, 140px);
+    font-size: clamp(21px, 1.8vw, 30px);
+    line-height: 1.3;
+  }
+  nav {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 4px 28px;
+    margin-left: auto;
+    font-size: 19px;
+  }
+  nav a {
+    padding-block: 8px;
+  }
+  .sign :global(svg) {
+    width: 100%;
+    height: auto;
+    margin-block: clamp(48px, 7vw, 128px) clamp(32px, 4vw, 72px);
+  }
+  .note {
+    max-width: 60em;
+    font-size: 17px;
+  }
+  @media (max-width: 760px) {
+    .facts {
+      flex-direction: column;
+    }
+    nav {
+      justify-content: start;
+      margin-left: 0;
+    }
+  }
+</style>

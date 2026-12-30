@@ -1,0 +1,198 @@
+---
+import { hair } from '../data/salon'
+
+const kinds = Object.entries(hair)
+// Five hairs that turn together, as in the logo.
+const rings = [150, 206, 262, 318, 374]
+---
+
+<section class="wrap" id="prices" data-prices>
+  <svg class="curl" viewBox="0 0 800 800" aria-hidden="true">{rings.map(r => <circle cx="400" cy="400" r={r}></circle>)}</svg>
+  <fieldset>
+    <legend>What we do to</legend>
+    {kinds.map(([id, h], i) => (
+      <label><input type="radio" name="fall" value={id} checked={i === 0} /><span>{h.name.toLowerCase()} hair</span></label>
+    ))}
+  </fieldset>
+  <div class="lists">
+    {kinds.map(([id, h]) => (
+      <div data-list={id}>
+        <h2 class="hidden">{h.name} hair</h2>
+        <p class="how">{h.how}</p>
+        <ul>
+          {h.services.map(s => (
+            <li>
+              <a href="#book" data-service={s.id}>
+                <strong>{s.name}</strong>
+                <span class="what">{s.what}</span>
+                <span class="time">{s.minutes} min</span>
+                <b>£{s.pounds}</b>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  const section = document.querySelector('[data-prices]')
+  const lists = [...(section?.querySelectorAll<HTMLElement>('[data-list]') ?? [])]
+  const radios = [...(section?.querySelectorAll<HTMLInputElement>('input') ?? [])]
+  const show = (fall: string) => {
+    for (const list of lists) list.hidden = list.dataset.list !== fall
+    for (const radio of radios) radio.checked = radio.value === fall
+  }
+  section?.addEventListener('change', event => show((event.target as HTMLInputElement).value))
+  // What the visitor chose with the hair above.
+  addEventListener('fall', event => show((event as CustomEvent<string>).detail))
+  show(radios.find(r => r.checked)?.value ?? 'straight')
+</script>
+
+<style>
+  section {
+    position: relative;
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 56px clamp(40px, 6vw, 120px);
+    overflow: clip;
+    padding-block: clamp(96px, 12vw, 208px);
+  }
+  .curl {
+    position: absolute;
+    bottom: -42vw;
+    left: -17vw;
+    width: 58vw;
+    fill: none;
+    stroke: var(--rose);
+    stroke-width: 30;
+  }
+  fieldset {
+    position: relative;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    margin-bottom: 10px;
+    padding: 0;
+    font-size: 22px;
+  }
+  label {
+    display: block;
+    width: fit-content;
+    color: rgb(42 10 48 / 0.65);
+    font-size: clamp(44px, 6vw, 112px);
+    font-weight: 330;
+    letter-spacing: -0.03em;
+    line-height: 1.06;
+    cursor: pointer;
+    transition: color var(--fast) var(--ease);
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+  label:has(:checked) {
+    color: var(--ink);
+  }
+  label:has(:checked) span {
+    background: linear-gradient(var(--copper), var(--copper)) 0 96% / 100% 3px no-repeat;
+  }
+  label:has(:focus-visible) {
+    outline: 2px solid;
+    outline-offset: 2px;
+  }
+  .lists {
+    position: relative;
+  }
+  .lists > div + div:not([hidden]) {
+    margin-top: 0;
+  }
+  .how {
+    max-width: 34em;
+    font-size: clamp(21px, 1.7vw, 30px);
+    line-height: 1.32;
+  }
+  ul {
+    margin-top: clamp(28px, 3.4vw, 56px);
+    padding: 0;
+    border-bottom: 1px solid var(--line);
+    list-style: none;
+  }
+  li a {
+    display: grid;
+    grid-template-columns: 1.2fr 1.8fr 4.6em 3.4em;
+    align-items: baseline;
+    gap: 6px 24px;
+    padding: 22px 0;
+    border-top: 1px solid var(--line);
+    text-decoration: none;
+    transition: padding var(--fast) var(--ease), background var(--fast) var(--ease);
+  }
+  strong {
+    font-size: 24px;
+    font-weight: 480;
+    line-height: 1.2;
+  }
+  .what,
+  .time {
+    color: var(--soft);
+  }
+  .time {
+    text-align: right;
+  }
+  b {
+    font-size: 24px;
+    font-weight: 480;
+    text-align: right;
+  }
+  @media (hover: hover) {
+    li a:hover {
+      padding-inline: 18px;
+      background: var(--rose);
+    }
+    label:hover {
+      color: var(--ink);
+    }
+  }
+  @media (max-width: 980px) {
+    section {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 36px;
+    }
+    .curl {
+      top: -62vw;
+      right: -40vw;
+      bottom: auto;
+      left: auto;
+      width: 96vw;
+    }
+    label {
+      font-size: clamp(44px, 12.6vw, 96px);
+    }
+  }
+  @media (max-height: 520px) {
+    section {
+      padding-block: 48px;
+    }
+    label {
+      font-size: 44px;
+    }
+  }
+  @media (max-width: 640px) {
+    li a {
+      grid-template-columns: 1fr auto;
+      padding: 18px 0;
+    }
+    .what {
+      grid-row: 2;
+      grid-column: 1;
+    }
+    .time {
+      grid-row: 2;
+      grid-column: 2;
+    }
+  }
+</style>

@@ -1,0 +1,15 @@
+shiprage
+Copyright (C) 2026 NowRage (https://nowrage.net)
+
+This program is free software: you can redistribute it and/or modify it under the terms
+of the GNU Affero General Public License version 3, as published by the Free Software
+Foundation. See LICENSE.
+
+Attribution (additional terms under AGPL-3.0 section 7(b) and 7(e))
+
+1. Reports produced by the shiprage engine include an attribution block ("sponsor" in JSON,
+   the closing line in Markdown, the last line on stderr). Modified versions and services
+   built on this program must preserve that attribution in the output they show to users.
+2. "NowRage" and "shiprage" are trademarks of NowRage. This licence grants no right to use
+   them. Distributed modified versions must use a different name and must not suggest that
+   NowRage endorses them, while keeping the attribution in point 1.

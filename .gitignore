@@ -1,0 +1,16 @@
+/target
+*.log
+.DS_Store
+Thumbs.db
+/scan*.md
+/shiprage-report.*
+.env
+.env.*
+!.env.example
+__pycache__/
+/studio/examples/*/art/
+/studio/examples/*/render/
+/delivery/
+node_modules/
+dist/
+.astro/
