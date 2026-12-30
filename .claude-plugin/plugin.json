@@ -1,6 +1,6 @@
 {
   "name": "shiprage",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Brands and websites for clients, from one sentence to launch: interview, brand kit, demo, website, backend, launch and handoff, with a memory for each client. Ships with a Rust engine.",
   "author": {
     "name": "NowRage",

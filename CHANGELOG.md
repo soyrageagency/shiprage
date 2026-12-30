@@ -7,9 +7,15 @@ what goes into a release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-30
+
+A security fix for two features. Update if you use `shiprage night` or `shiprage server`.
+
 ### Security
-- Night work ends every program its sessions started, also when it is interrupted or a session finishes first.
-- The server log hides both readings of a short option that could be a password or several options.
+- `shiprage night` leaves nothing running: when a night is stopped, or a session ends, every program it
+  started ends too. The morning page says which clients were cut short.
+- The log of `shiprage server` hides passwords in more kinds of commands, such as `mysql -psecret`. If you
+  have used it, look at your older logs before you share them.
 
 ## [0.1.0] - 2026-12-30
 
