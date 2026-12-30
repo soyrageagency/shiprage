@@ -1,6 +1,8 @@
 *
 !Cargo.toml
 !Cargo.lock
+!install.sh
+!install.ps1
 !crates
 !.claude-plugin
 !agents
