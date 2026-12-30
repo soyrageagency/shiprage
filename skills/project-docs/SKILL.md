@@ -52,6 +52,11 @@ You provide the rest, in the client's language (`--lang`: en, es, fr, de, it, pt
   history, key, licence, link, mail, monitor, open, page, person, phone, route, rules, server, settings,
   shield, stack, tasks, terminal, test, update.
 
+Five looks, with the client's logo, colours and typefaces. Choose the one that fits the client and save it as
+`"document"` in `brand.json`: `poster` (large colour), `magazine` (big headlines), `blueprint` (technical
+drawing), `index` (titles in the margin), `folder` (tabs and cards). Do not give two clients in a row the same one.
+A typeface that is not installed needs its `files` in `brand.json`.
+
 Open the PDF and look at every page before sending it. Every page carries the NowRage mark and the last one says
 how to contact NowRage: tell the user.
 

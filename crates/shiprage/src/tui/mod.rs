@@ -8,6 +8,7 @@ mod view;
 
 use std::io::stdout;
 use std::path::PathBuf;
+use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use anyhow::{Result, bail};
@@ -22,6 +23,7 @@ use ratatui::{DefaultTerminal, Terminal};
 use crate::client::{Stage, Studio};
 use crate::interview::QUESTIONS;
 use crate::night::claude;
+use crate::update::State;
 use state::{Card, STAGES, Who, stage_name};
 
 /// How often the board looks at the folder again: an agent may be working on it.
@@ -58,6 +60,10 @@ struct App {
     person: Option<String>,
     hour: Option<u8>,
     colours: view::Colours,
+    /// A newer version, when there is one.
+    news: Option<State>,
+    /// First line of the changelog on the screen.
+    from: u16,
 }
 
 /// A screen that covers the board.
@@ -66,6 +72,8 @@ enum Page {
     Help,
     /// Bugs, ideas, donations and who makes this.
     Support,
+    /// What changed in the version that is waiting.
+    News,
 }
 
 /// What can be done on the support page: letter, name and why in both languages, address on the screen
@@ -114,13 +122,26 @@ enum After {
     Nothing,
     Quit,
     Claude,
+    Update,
 }
 
 pub fn run(root: PathBuf, plugin: Option<PathBuf>) -> Result<()> {
     let mut app = App::new(root, plugin)?;
+    // The network may be slow or absent: the board does not wait for it.
+    let (tell, news) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tell.send(crate::update::daily());
+    });
     let mut terminal = start();
-    let done = app.main(&mut terminal);
+    let done = app.main(&mut terminal, &news);
     stop();
+    if let (Ok(true), Some(news)) = (&done, &app.news) {
+        crate::update::install(news)?;
+        if !crate::update::plugin() {
+            println!("{} /plugin marketplace update nowrage", app.t("In Claude Code:", "En Claude Code:"));
+        }
+        return Ok(());
+    }
     if done.is_ok() {
         println!(
             "{}",
@@ -132,7 +153,7 @@ pub fn run(root: PathBuf, plugin: Option<PathBuf>) -> Result<()> {
             )
         );
     }
-    done
+    done.map(|_| ())
 }
 
 /// The board as it is now, as an SVG picture of a terminal of `size`, such as `100x30`. Keys to press
@@ -145,6 +166,7 @@ pub fn frame(root: PathBuf, size: &str) -> Result<String> {
     };
     let mut app = App::new(root, None)?;
     app.colours = view::Colours::Exact;
+    app.news = Some(State::load()).filter(State::is_news);
     for key in keys.chars() {
         app.key(KeyEvent::from(if key == '>' { KeyCode::Enter } else { KeyCode::Char(key) }))?;
     }
@@ -181,6 +203,8 @@ impl App {
             person: account.and_then(|a| state::person(&a)),
             hour: state::hour(),
             colours: view::Colours::detect(),
+            news: None,
+            from: 0,
         };
         app.load()?;
         Ok(app)
@@ -207,9 +231,14 @@ impl App {
         self.cards.get(self.list.selected()?)
     }
 
-    fn main(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
+    /// Returns whether the person asked for the new version.
+    fn main(&mut self, terminal: &mut DefaultTerminal, news: &mpsc::Receiver<Option<State>>) -> Result<bool> {
         let mut waiting = self.opening(terminal)?;
         loop {
+            if let Ok(found) = news.try_recv() {
+                self.news = found;
+            }
+            self.announce();
             terminal.draw(|f| self.draw(f))?;
             let event = match waiting.take() {
                 Some(key) => Event::Key(key),
@@ -231,7 +260,8 @@ impl App {
                 _ => Ok(After::Nothing),
             };
             match after {
-                Ok(After::Quit) => return Ok(()),
+                Ok(After::Quit) => return Ok(false),
+                Ok(After::Update) => return Ok(true),
                 Ok(After::Claude) => {
                     self.message = self.claude(terminal).err().map(|e| format!("{e:#}")).unwrap_or_default();
                     self.load()?;
@@ -240,6 +270,16 @@ impl App {
                 // A refused action is an answer, not a crash.
                 Err(e) => self.message = format!("{e:#}"),
             }
+        }
+    }
+
+    /// The changelog of a new version opens by itself once, and never over something being written.
+    fn announce(&mut self) {
+        let free = self.form.is_none() && self.menu.is_none() && self.page.is_none();
+        if let Some(news) = self.news.as_mut().filter(|n| free && n.seen != n.version) {
+            news.seen.clone_from(&news.version);
+            let _ = news.save();
+            (self.page, self.from) = (Some(Page::News), 0);
         }
     }
 
@@ -287,6 +327,24 @@ impl App {
             return match key.code {
                 KeyCode::Char('l') => self.command('l'),
                 KeyCode::Char('q') => Ok(After::Quit),
+                KeyCode::Char('u') if page == Page::News => Ok(After::Update),
+                KeyCode::Char('w') if page == Page::News => {
+                    let url = self.news.as_ref().map(State::url).unwrap_or_default();
+                    let opened = state::browse(&url).is_ok();
+                    self.message = format!(
+                        "{} {url}",
+                        if opened { self.t("Opening", "Abriendo") } else { self.t("Open", "Abre") }
+                    );
+                    Ok(After::Nothing)
+                }
+                KeyCode::Down | KeyCode::Char('j') if page == Page::News => {
+                    self.from += 1; // the drawing stops it at the last line
+                    Ok(After::Nothing)
+                }
+                KeyCode::Up | KeyCode::Char('k') if page == Page::News => {
+                    self.from = self.from.saturating_sub(1);
+                    Ok(After::Nothing)
+                }
                 KeyCode::Char(c) if page == Page::Support && WAYS.iter().any(|w| w.key == c) => {
                     self.visit(c);
                     Ok(After::Nothing)
@@ -345,6 +403,11 @@ impl App {
             '?' | 'h' => self.page = Some(Page::Help),
             'f' => self.page = Some(Page::Support),
             'l' => self.spanish = !self.spanish,
+            'u' if self.news.is_some() => (self.page, self.from) = (Some(Page::News), 0),
+            'u' => {
+                self.message =
+                    self.t("This is the latest version we know of.", "Es la última versión que conocemos.").into();
+            }
             'n' => {
                 let questions = vec![
                     (
@@ -672,6 +735,31 @@ mod tests {
     }
 
     #[test]
+    fn a_new_version_shows_its_changes_and_waits_for_a_yes() {
+        let mut app = app("news");
+        let notes =
+            "### Added\n- A manual for **developers**\n\n### Fixed\n".to_string() + &"- One more thing\n".repeat(60);
+        let news = State { version: "9.0.0".into(), date: "2027-02-01".into(), notes, ..State::default() };
+        app.news = Some(State { seen: "9.0.0".into(), ..news });
+        app.announce();
+        assert!(app.page.is_none(), "it opens by itself only once");
+        assert!(screen(&mut app, 120, 40).contains("9.0.0"), "but it stays in sight");
+        press(&mut app, KeyCode::Char('u')).unwrap();
+        let page = screen(&mut app, 100, 30);
+        for text in ["shiprage 9.0.0", "1 de febrero de 2027", "Added", "A manual for developers", "instalar"] {
+            assert!(page.contains(text), "{text}: {page}");
+        }
+        for _ in 0..500 {
+            press(&mut app, KeyCode::Down).unwrap();
+        }
+        assert!(screen(&mut app, 100, 30).contains("One more thing"));
+        press(&mut app, KeyCode::Up).unwrap();
+        assert_eq!(press(&mut app, KeyCode::Char('u')).unwrap(), After::Update);
+        press(&mut app, KeyCode::Esc).unwrap();
+        assert!(app.page.is_none());
+    }
+
+    #[test]
     fn every_screen_fits_every_terminal() {
         let mut app = app("sizes");
         let root = app.studio.0.clone();
@@ -687,7 +775,7 @@ mod tests {
                     screen(&mut app, w, h);
                     app.menu = (clients > 0).then_some(0);
                     screen(&mut app, w, h);
-                    for page in [Page::Help, Page::Support] {
+                    for page in [Page::Help, Page::Support, Page::News] {
                         app.page = Some(page);
                         screen(&mut app, w, h);
                     }

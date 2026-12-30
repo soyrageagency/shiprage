@@ -109,10 +109,7 @@ pub struct Servers {
 
 impl Servers {
     pub fn new(studio: Studio) -> Result<Self> {
-        let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
-            .filter(|h| !h.is_empty())
-            .context("cannot find your home folder")?;
-        Ok(Self { base: Path::new(&home).join(".shiprage").join("access"), studio })
+        Ok(Self { base: crate::home()?.join("access"), studio })
     }
 
     /// `target` is `user@host`, or `local` when shiprage is on the server. `identity` is the person's own
@@ -271,6 +268,13 @@ impl Servers {
         Ok((text, gone))
     }
 
+    /// Clients whose server can be reached now. Night work does not start while there is one.
+    pub fn reachable(&self) -> Vec<String> {
+        let Ok(all) = std::fs::read_dir(&self.base) else { return Vec::new() };
+        let names = all.filter_map(|e| Some(e.ok()?.file_name().to_string_lossy().into_owned()));
+        names.filter(|n| self.load(n).is_ok_and(|a| a.expires > now())).collect()
+    }
+
     pub fn list(&self) -> Result<String> {
         let mut rows = String::new();
         let mut notes = String::new();
@@ -368,7 +372,7 @@ impl Servers {
 const NO_SSH: &str = "cannot start ssh. Install the OpenSSH client";
 
 fn guard(local: bool) -> Result<()> {
-    refuse(std::env::var_os("SHIPRAGE_NIGHT").is_some(), std::env::var_os("SHIPRAGE_CONTAINER").is_some(), local)
+    refuse(crate::night::working(), std::env::var_os("SHIPRAGE_CONTAINER").is_some(), local)
 }
 
 fn refuse(night: bool, container: bool, local: bool) -> Result<()> {
@@ -598,6 +602,10 @@ fn mask(command: &[String]) -> String {
     // Short options that carry a password only in some programs.
     let short: Vec<&str> = [
         ("sshpass", "-p"),
+        ("docker", "-p"),
+        ("podman", "-p"),
+        ("helm", "-p"),
+        ("psql", "-W"),
         ("mysql", "-p"),
         ("mariadb", "-p"),
         ("redis-cli", "-a"),
@@ -612,8 +620,14 @@ fn mask(command: &[String]) -> String {
     let mut next = false;
     let plain = |c: char| c.is_alphanumeric() || "-_=+:,./@%*".contains(c);
     let words = command.iter().map(|arg| {
-        let seen = if next && !arg.contains(char::is_whitespace) {
-            word(arg, &short, &mut next)
+        let seen = if next {
+            // One argument is one value, whatever spaces it has.
+            if arg.contains(char::is_whitespace) {
+                next = false;
+                HIDDEN.into()
+            } else {
+                word(arg, &short, &mut next)
+            }
         } else {
             text(arg, &short, &mut next)
         };
@@ -666,6 +680,12 @@ fn word(source: &str, short: &[&str], next: &mut bool) -> String {
             return format!("{q}{}{q}", text(inner, short, next));
         }
     }
+    // `-sup value`: several short options together, the last one with the secret.
+    let joined = source.len() > 2 && source.starts_with('-') && !source.starts_with("--");
+    if joined && source[1..].chars().all(char::is_alphabetic) && short.iter().any(|o| source.ends_with(&o[1..])) {
+        *next = true;
+        return source.into();
+    }
     if let Some(option) = short.iter().find(|o| source.starts_with(**o)) {
         *next = source.len() == option.len();
         return if *next { source.into() } else { format!("{option}{HIDDEN}") };
@@ -685,7 +705,11 @@ fn word(source: &str, short: &[&str], next: &mut bool) -> String {
             return if *next { source } else { format!("{}{HIDDEN}", &source[..=at]) };
         }
     }
-    if source.starts_with('-') && names_a_secret(&source) {
+    let user = ["--user", "--proxy-user"];
+    if let Some((option, _)) = source.split_once('=').filter(|(o, v)| user.contains(o) && v.contains(':')) {
+        return format!("{option}={HIDDEN}");
+    }
+    if source.starts_with('-') && (names_a_secret(&source) || (!short.is_empty() && user.contains(&source.as_str()))) {
         *next = true;
         return source;
     }
@@ -973,6 +997,11 @@ mod tests {
             ("echo 0123456789abcdef0123456789abcdef", "echo ***"),
             ("echo Zm9vYmFyMTIzNDU2Nzg5MGFi", "echo ***"),
             ("htpasswd -b file me hunter2", "htpasswd ***"),
+            ("docker login -u me -p hunter2 a.b", "docker login -u me -p *** a.b"),
+            ("helm registry login --username me -p hunter2", "helm registry login --username me -p ***"),
+            ("curl --user me:hunter2 a.b", "curl --user *** a.b"),
+            ("curl --proxy-user=me:hunter2 a.b", "curl --proxy-user=*** a.b"),
+            ("curl -su me:hunter2 a.b", "curl -su *** a.b"),
         ] {
             assert_eq!(mask(&words(command)), seen);
         }
@@ -988,6 +1017,8 @@ mod tests {
             let seen = mask(&["sh".into(), "-c".into(), inner.into()]);
             assert!(!seen.contains("hunter2") && !seen.contains("two") && seen.contains(HIDDEN), "{seen}");
         }
+        let long = ["tool", "--password", "hunter2 two words"].map(String::from);
+        assert_eq!(mask(&long), "tool --password ***");
         assert_eq!(printable("a\n`b`\t c"), "a 'b' c");
         assert!(printable(&"é ".repeat(900)).chars().count() <= 500);
     }

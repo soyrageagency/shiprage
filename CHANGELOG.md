@@ -30,7 +30,10 @@ First public release.
 - `studio/`: Blender scenes built from the same geometry as the logo.
 - Two example websites, Onda (hair salon) and grapa (software), and three example brands. All fictional.
 - `shiprage client`, `study`, `phone`, `map`, `sign`, `server` and `night`, and a board in the terminal.
-- Technical document as a PDF: diagrams, API, database, security, operations and changelog.
+- Technical document as a PDF: diagrams, API, database, security, operations and changelog. Five looks, with the
+  client's logo, colours and typefaces.
+- `shiprage update`, and a notice with the changelog in the board and in Claude Code when there is a new version.
+- Developer manual and working method.
 - `templates/booking`: tested booking API. `templates/server`: hardening and monitoring for a VPS.
 - `docker/`: a container that works on approved clients at night.
 - Agents: client-builder, design-reviewer, craft-reviewer, seo-strategist, performance-engineer.

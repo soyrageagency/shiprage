@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
@@ -41,4 +44,26 @@ test('plain-language intent', () => {
   assert.equal(says('grill me on this database schema').trim(), '');
   assert.equal(says('fix the bug in header.tsx').trim(), '');
   assert.equal(says('what is the weather today').trim(), '');
+});
+
+test('a new version is announced once, without the notes reaching Claude', () => {
+  const home = mkdtempSync(join(tmpdir(), 'shiprage-'));
+  mkdirSync(join(home, '.shiprage'));
+  const file = join(home, '.shiprage', 'update.json');
+  const start = (state, env = {}) => {
+    // Checked now, so the test never touches the network.
+    writeFileSync(file, JSON.stringify({ checked: Math.floor(Date.now() / 1000), ...state }));
+    const { CI: _, ...rest } = process.env;
+    return spawnSync(process.execPath, [hook('update')], { env: { ...rest, HOME: home, USERPROFILE: home, ...env }, encoding: 'utf8' }).stdout;
+  };
+  const notes = '### Added\n- A new \u001b[2Jmanual\n';
+  const said = JSON.parse(start({ version: '99.0.0', notes }));
+  assert.match(said.systemMessage, /99\.0\.0[^]*- A new \[2Jmanual/);
+  assert.doesNotMatch(said.hookSpecificOutput.additionalContext, /manual/);
+  assert.equal(JSON.parse(readFileSync(file, 'utf8')).told, '99.0.0');
+  assert.equal(start({ version: '99.0.0', notes, told: '99.0.0' }), '');
+  assert.equal(start({ version: '0.0.1' }), '');
+  assert.equal(start({ version: '99.0.0; rm -rf' }), '');
+  assert.equal(start({ version: '99.0.0' }, { SHIPRAGE_NO_UPDATE_CHECK: '1' }), '');
+  rmSync(home, { recursive: true });
 });

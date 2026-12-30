@@ -59,6 +59,15 @@ enum Command {
     Night(NightArgs),
     /// Temporary access to a client's server: a key that expires by itself, never a password
     Server(ServerArgs),
+    /// Show what is new in the latest version and install it
+    Update {
+        /// Only show it
+        #[arg(long, conflicts_with = "yes")]
+        check: bool,
+        /// Install without asking
+        #[arg(short, long)]
+        yes: bool,
+    },
 }
 
 #[derive(Args)]
@@ -215,6 +224,10 @@ struct MapArgs {
     /// Language of the cover and the contents page of the PDF: en, es, fr, de, it or pt
     #[arg(long, default_value = "en", requires = "pdf")]
     lang: String,
+
+    /// Look of the PDF. Default: `document` in brand.json, or one chosen from the name of the project
+    #[arg(long, value_enum, requires = "pdf")]
+    style: Option<shiprage::dossier::Style>,
 }
 
 #[derive(Args)]
@@ -376,6 +389,7 @@ async fn main() -> ExitCode {
         Command::Sign(args) => sign(args).await,
         Command::Night(args) => night(args),
         Command::Server(args) => server(args),
+        Command::Update { check, yes } => update(check, yes).await,
     };
     match result {
         Ok(code) => code,
@@ -525,7 +539,7 @@ fn map(args: MapArgs) -> anyhow::Result<ExitCode> {
     } else if let Some(change) = args.log {
         println!("CHANGELOG.md {}", shiprage::map::log(&args.project, &change)?);
     } else if let Some(out) = args.pdf {
-        let pdf = shiprage::dossier::pdf(&args.project, &args.lang)?;
+        let pdf = shiprage::dossier::pdf(&args.project, &args.lang, args.style)?;
         std::fs::write(&out, &pdf)?;
         println!("{} ({} pages)", out.display(), shiprage::pack::print::page_count(&pdf));
     } else {
@@ -601,6 +615,42 @@ fn server(args: ServerArgs) -> anyhow::Result<ExitCode> {
             return Ok(if gone { ExitCode::SUCCESS } else { ExitCode::from(1) });
         }
         ServerAction::List => println!("{}", servers.list()?),
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+async fn update(check: bool, yes: bool) -> anyhow::Result<ExitCode> {
+    let state = shiprage::update::check().await?;
+    if !state.is_news() {
+        println!("shiprage {} is the latest version", env!("CARGO_PKG_VERSION"));
+        return Ok(ExitCode::SUCCESS);
+    }
+    println!(
+        "shiprage {} ({}), you have {}\n\n{}\n",
+        state.version,
+        state.date,
+        env!("CARGO_PKG_VERSION"),
+        state.notes
+    );
+    if check {
+        return Ok(ExitCode::SUCCESS);
+    }
+    if !yes {
+        if !std::io::stdin().is_terminal() {
+            println!("Install it with: shiprage update --yes");
+            return Ok(ExitCode::SUCCESS);
+        }
+        print!("Install it now? [y/N] ");
+        std::io::stdout().flush()?;
+        let mut answer = String::new();
+        std::io::stdin().read_line(&mut answer)?;
+        if !["y", "yes", "s", "si", "sí"].contains(&answer.trim().to_lowercase().as_str()) {
+            return Ok(ExitCode::SUCCESS);
+        }
+    }
+    shiprage::update::install(&state)?;
+    if !shiprage::update::plugin() {
+        println!("Now update the plugin in Claude Code: /plugin marketplace update nowrage");
     }
     Ok(ExitCode::SUCCESS)
 }

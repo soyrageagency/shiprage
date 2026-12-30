@@ -107,11 +107,11 @@ pub async fn find(target: &str) -> Result<Vec<String>> {
     } else {
         let client = crate::fetch::client(Duration::from_secs(20))?;
         let page = crate::shot::target(target)?;
-        let html = client.get(page.clone()).send().await?.error_for_status()?.text().await?;
+        let html = crate::fetch::body(client.get(page.clone()).send().await?.error_for_status()?).await?;
         let scripts = sources(&html).filter_map(|s| page.join(s).ok()).filter(|u| u.host_str() == page.host_str());
         let bodies = join_all(scripts.map(|u: Url| {
             let client = &client;
-            async move { client.get(u).send().await.ok()?.text().await.ok() }
+            async move { crate::fetch::body(client.get(u).send().await.ok()?).await.ok() }
         }))
         .await;
         texts.push(html);

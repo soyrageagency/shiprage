@@ -1,0 +1,54 @@
+/* Index: a reference book. Titles in the margin, text beside them, and a mark on the edge for each chapter. */
+@page { margin: 18mm 20mm 24mm 16mm; }
+@page c1 { @right-top { content: "1"; width: 9mm; height: 26mm; margin: 0 0 0 11mm; background: $main; color: $on; font-size: 13pt; text-align: center; vertical-align: middle; } }
+@page c2 { @right-middle { content: "2"; width: 9mm; height: 26mm; margin: 0 0 0 11mm; background: $main; color: $on; font-size: 13pt; text-align: center; vertical-align: middle; } }
+@page c3 { @right-bottom { content: "3"; width: 9mm; height: 26mm; margin: 0 0 0 11mm; background: $main; color: $on; font-size: 13pt; text-align: center; vertical-align: middle; } }
+section:nth-of-type(1) { page: c1; }
+section:nth-of-type(2) { page: c2; }
+section:nth-of-type(3) { page: c3; }
+
+header { display: grid; grid-template: 1fr auto / 58mm 1fr; padding: 0; background: #fff; color: var(--ink); }
+header > p { grid-row: 1 / span 2; margin: 0; padding: 16mm 14mm 16mm 8mm; background: var(--main); color: var(--on); font: 400 40pt/1 var(--display); letter-spacing: -0.03em; writing-mode: vertical-rl; rotate: 180deg; }
+header > div { padding: 16mm 14mm; }
+header img { width: auto; max-width: 100%; max-height: 46mm; margin-bottom: 16mm; padding: 7mm; background: var(--main); }
+header .name, header img + .name { font: 400 36pt/1 var(--display); letter-spacing: -0.03em; }
+header dl { grid-template-columns: 1fr; gap: 0; padding: 0 14mm 16mm; border: 0; }
+header dl div { display: grid; grid-template-columns: 9mm 34mm 1fr; align-items: center; padding: 3mm 0; border-top: 0.4pt solid var(--ink); }
+header .i { width: 5mm; height: 5mm; margin: 0; }
+
+nav > ol { display: block; }
+nav > ol > li { display: grid; grid-template-columns: 48mm 1fr; gap: 6mm; padding: 1.4mm 0 4mm; border-top: 0.8pt solid var(--ink); }
+nav > ol > li > a { flex-direction: column; align-items: flex-start; }
+nav b { font: 400 15pt/1.1 var(--display); }
+nav > ol > li > ol { columns: 2; column-gap: 6mm; }
+nav li li { break-inside: avoid; }
+nav li li:first-child { border-top: 0; }
+nav li li a { padding: 0.8mm 0; }
+
+/* Floats and not a grid: a grid breaks its titles between two pages. */
+section > * { margin-left: 49mm !important; }
+section > table { width: calc(100% - 49mm); }
+h1 { margin-left: 0 !important; min-height: 0; margin-bottom: 10mm; padding: 0 0 6mm; border-bottom: 3mm solid var(--main); background: none; color: var(--ink); font: 400 34pt/1 var(--display); }
+h1 .i { width: 16mm; height: 16mm; stroke-width: 1; }
+h2 { float: left; clear: both; width: 42mm; margin-left: 0 !important; break-inside: avoid; break-after: auto; flex-direction: column; align-items: flex-start; gap: 2.5mm; margin: 0 0 6mm; padding: 2.4mm 0 0; border-top: 0.8pt solid var(--ink); font: 400 13pt/1.12 var(--display); hyphens: auto; }
+h2 .i { width: 8mm; height: 8mm; }
+h2 i { order: -1; margin: 0; font: 8.4pt var(--text); }
+h2 + div { padding-top: 2.4mm; border-top: 0.4pt solid var(--line); }
+section > :not(h1):has(+ h2) { margin-bottom: 10mm; }
+h2 + div:not(:has(table)) { min-height: 32mm; break-inside: avoid; }
+h2 + div:empty { min-height: 0; border: 0; }
+.numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 0 6mm; margin-top: 0; }
+.numbers div { display: flex; align-items: center; gap: 3mm; padding: 2.4mm 0; border-top: 0.4pt solid var(--line); background: none; }
+.numbers dd { margin: 0; font: 400 20pt/1 var(--display); }
+.numbers dt { margin: 0; }
+.net .box { width: 58mm; border-width: 0.3mm; }
+.tables { columns: 2; }
+.keys, .checks { columns: 1; }
+.palette { grid-template-columns: repeat(3, 1fr); }
+.palette i { height: 12mm; }
+.log > li { grid-template-columns: 32mm 1fr; }
+td:first-child { min-width: 28mm; }
+body > footer { border-left: 58mm solid var(--main); background: #fff; color: var(--ink); padding: 16mm 14mm; }
+footer .record { color: var(--soft); }
+/* The tables need a whole page: their title goes above them, or it would stay behind. */
+h2:has(+ .schema) { float: none; width: auto; break-after: avoid; }

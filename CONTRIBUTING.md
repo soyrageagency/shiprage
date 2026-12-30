@@ -2,6 +2,9 @@
 
 Thanks for helping. A few rules keep the project useful and the history readable.
 
+The [developer manual](docs/developers.md) explains how it is built and how to make the usual changes. The
+[working method](docs/methodology.md) explains why the work goes in this order.
+
 ## Before you open a pull request
 
 - Open an issue first for anything larger than a fix, so we agree on the approach.

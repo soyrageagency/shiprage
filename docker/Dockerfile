@@ -4,6 +4,7 @@ FROM rust:1-slim-trixie AS engine
 WORKDIR /src
 RUN apt-get update && apt-get install -y --no-install-recommends cmake g++ make perl && rm -rf /var/lib/apt/lists/*
 COPY Cargo.toml Cargo.lock ./
+COPY install.sh install.ps1 ./
 COPY crates crates
 RUN cargo build --release --locked && strip target/release/shiprage
 

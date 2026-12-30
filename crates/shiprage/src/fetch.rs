@@ -77,6 +77,20 @@ pub async fn page(client: &Client, url: &Url) -> Result<Page> {
     Ok(Page { url: final_url, status, headers, ttfb_ms, bytes, truncated, facts })
 }
 
+/// The text of an answer, up to a limit counted after decompression.
+pub async fn body(res: reqwest::Response) -> Result<String> {
+    let mut bytes = Vec::new();
+    let mut stream = res.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        bytes.extend_from_slice(&chunk?);
+        if bytes.len() > MAX_HTML_BYTES {
+            bytes.truncate(MAX_HTML_BYTES);
+            break;
+        }
+    }
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
 /// Small text resources (robots.txt, sitemap.xml, llms.txt). Returns `None` on any
 /// non-200 answer, or when a server answers every path with its HTML homepage.
 pub async fn text(client: &Client, url: &Url) -> Option<String> {
@@ -85,7 +99,7 @@ pub async fn text(client: &Client, url: &Url) -> Option<String> {
         return None;
     }
     let html = res.headers().get(CONTENT_TYPE).and_then(|v| v.to_str().ok()).is_some_and(|v| v.contains("text/html"));
-    let body = res.text().await.ok()?;
+    let body = body(res).await.ok()?;
     let looks_html = body.trim_start().get(..15).is_some_and(|s| s.to_ascii_lowercase().starts_with("<!doctype html"));
     if (html && !url.path().ends_with(".html")) || looks_html { None } else { Some(body) }
 }

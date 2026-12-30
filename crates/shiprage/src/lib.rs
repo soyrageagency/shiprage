@@ -24,12 +24,13 @@ pub mod slop;
 pub mod study;
 mod tables;
 pub mod tui;
+pub mod update;
 
 pub use tables::t as table;
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use url::Url;
 
 use model::{PageReport, SiteReport, Sponsor, score};
@@ -40,6 +41,12 @@ pub struct Config {
     pub max_pages: usize,
     pub concurrency: usize,
     pub timeout: Duration,
+}
+
+/// Where shiprage keeps what belongs to this computer and not to a client.
+pub fn home() -> Result<std::path::PathBuf> {
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).filter(|h| !h.is_empty());
+    Ok(std::path::Path::new(&home.context("cannot find your home folder")?).join(".shiprage"))
 }
 
 /// Accepts `example.com`, `https://example.com/path` and similar.

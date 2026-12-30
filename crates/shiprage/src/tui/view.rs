@@ -154,8 +154,8 @@ impl App {
 
         let rows = usize::from(page.height).saturating_sub(greeting.len() + foot + usize::from(!small));
         let need = match self.page {
-            Some(Page::Help) => 27,
-            Some(Page::Support) => 20,
+            Some(Page::Help) => 30,
+            Some(Page::Support | Page::News) => 20,
             None => (self.cards.len() * 3 + 6).clamp(14, 24) as u16,
         };
         let title = if small { 0 } else { name::rows(page.width, rows as u16, need) };
@@ -177,6 +177,7 @@ impl App {
             match page {
                 Page::Help => self.draw_help(f, body),
                 Page::Support => self.draw_support(f, body),
+                Page::News => self.draw_news(f, body),
             }
         } else if self.cards.is_empty() {
             self.draw_welcome(f, body);
@@ -530,7 +531,52 @@ impl App {
         }
         lines.extend([Line::default(), title(t(es, "Keys", "Teclas"))]);
         lines.extend(list);
+        let more = t(
+            es,
+            "This screen speaks English and Spanish. More languages are coming soon: press f and ask for yours.",
+            "Esta pantalla habla español e inglés. Pronto habrá más idiomas: pulsa f y pide el tuyo.",
+        );
+        if usize::from(area.height) >= lines.len() + 3 {
+            lines.push(Line::default());
+            lines.extend(wrap(more, width).into_iter().map(|l| Line::from(l).dim()));
+        }
         f.render_widget(Paragraph::new(lines), area);
+    }
+
+    /// The changelog of the version that is waiting, as GitHub publishes it.
+    fn draw_news(&mut self, f: &mut Frame, area: Rect) {
+        let Some(news) = &self.news else { return };
+        let es = self.spanish;
+        let width = usize::from(area.width).min(84);
+        let mut lines = vec![Line::from(format!("shiprage {}", news.version)).bold().fg(BLUE)];
+        let have = t(es, "you have", "tienes la");
+        lines.push(
+            Line::from(format!(
+                "{}, {have} {}",
+                crate::dossier::date(&news.date, usize::from(es)),
+                env!("CARGO_PKG_VERSION")
+            ))
+            .dim(),
+        );
+        lines.push(Line::default());
+        let head = lines.len() as u16;
+        let mut text = Vec::new();
+        for l in news.notes.replace("**", "").replace('`', "").lines() {
+            let bare = l.trim_start_matches('#').trim();
+            if l.starts_with('#') {
+                text.push(Line::from(bare.to_string()).bold());
+            } else if let Some(item) = bare.strip_prefix("- ").or(bare.strip_prefix("* ")) {
+                for (i, part) in wrap(item, width.saturating_sub(4)).into_iter().enumerate() {
+                    text.push(Line::from(vec![if i == 0 { "  · ".fg(BLUE) } else { "    ".into() }, part.into()]));
+                }
+            } else if !bare.is_empty() || text.last().is_some_and(|l: &Line| l.width() > 0) {
+                text.extend(wrap(bare, width).into_iter().map(Line::from));
+            }
+        }
+        let [top, body] = Layout::vertical([Constraint::Length(head), Constraint::Fill(1)]).areas(area);
+        self.from = self.from.min((text.len() as u16).saturating_sub(body.height));
+        f.render_widget(Paragraph::new(lines), top);
+        f.render_widget(Paragraph::new(text).scroll((self.from, 0)), body);
     }
 
     fn draw_support(&self, f: &mut Frame, area: Rect) {
@@ -623,6 +669,16 @@ impl App {
                 &[("d b i w", t(es, "open in the browser", "abrir en el navegador")), ("esc", t(es, "back", "volver"))],
                 width,
             )
+        } else if self.page == Some(Page::News) {
+            keys(
+                &[
+                    ("u", t(es, "install it", "instalar")),
+                    ("esc", t(es, "later", "más tarde")),
+                    ("↑↓", t(es, "read", "leer")),
+                    ("w", t(es, "see it on GitHub", "ver en GitHub")),
+                ],
+                width,
+            )
         } else if self.page.is_some() {
             keys(
                 &[
@@ -679,7 +735,11 @@ impl App {
             (1, true) => vec![line],
             (_, said) => {
                 let tip = Line::from(if wide(tip) <= width { tip } else { "" }).dim();
-                vec![if said { tip } else { message }, line, credit(width, es)]
+                vec![
+                    if said { tip } else { message },
+                    line,
+                    credit(width, self.news.as_ref().map(|n| n.version.as_str()), es),
+                ]
             }
         };
         f.render_widget(Paragraph::new(lines), area);
@@ -694,10 +754,17 @@ fn page(area: Rect) -> (Rect, bool) {
 }
 
 /// Who makes this and how to help, always in sight.
-fn credit(width: usize, es: bool) -> Line<'static> {
+fn credit(width: usize, news: Option<&str>, es: bool) -> Line<'static> {
     let long = t(es, " support it, report a bug, share an idea", " apoyar, avisar de un error, proponer una idea");
     let short = t(es, " support, bugs, ideas", " apoyo, errores, ideas");
-    let by = vec![t(es, "Free, by ", "Gratis, de ").dim(), "NowRage".bold(), " nowrage.net".dim()];
+    let mut by = vec![t(es, "Free, by ", "Gratis, de ").dim(), "NowRage".bold(), " nowrage.net".dim()];
+    if let Some(version) = news {
+        by.extend([
+            Span::raw("   "),
+            "u".bold().fg(BLUE),
+            format!(" {} {version}", t(es, "new version", "versión nueva")).bold(),
+        ]);
+    }
     let used: usize = by.iter().map(Span::width).sum::<usize>() + 5;
     let mut spans = by;
     spans.extend([Span::raw("   "), "f".bold().fg(BLUE)]);

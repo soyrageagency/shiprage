@@ -133,6 +133,7 @@ impl Studio {
     }
 
     pub fn approve(&self, slug: &str, by: &str, how: &str) -> Result<Client> {
+        somebody_is_there(crate::night::working())?;
         let mut client = self.get(slug)?;
         if client.stage != Stage::Demo {
             bail!("{} is at `{:?}`. A client can only approve a demo they have seen", client.name, client.stage);
@@ -147,6 +148,9 @@ impl Studio {
     }
 
     pub fn stage(&self, slug: &str, stage: Stage) -> Result<Client> {
+        if stage >= Stage::Launch {
+            somebody_is_there(crate::night::working())?;
+        }
         let mut client = self.get(slug)?;
         if stage >= Stage::Build && client.demo_approved.is_none() {
             bail!(
@@ -175,6 +179,14 @@ impl Studio {
         std::fs::write(&draft, serde_json::to_string_pretty(&client)? + "\n")?;
         std::fs::rename(&draft, &file).with_context(|| format!("cannot write {}", file.display()))
     }
+}
+
+/// The yes of a client and the launch are written down by a person.
+fn somebody_is_there(night: bool) -> Result<()> {
+    if night {
+        bail!("night work is going on, and it cannot approve or launch. Do it when it ends");
+    }
+    Ok(())
 }
 
 fn read(file: &Path) -> Result<Client> {
@@ -248,6 +260,12 @@ mod tests {
         let memory = std::fs::read_to_string(s.0.join(&c.slug).join("docs/memory.md")).unwrap();
         assert!(memory.contains("demo approved by Marta, owner (WhatsApp)"));
         std::fs::remove_dir_all(&s.0).unwrap();
+    }
+
+    #[test]
+    fn the_night_cannot_say_yes_for_a_client() {
+        assert!(somebody_is_there(false).is_ok());
+        assert!(somebody_is_there(true).unwrap_err().to_string().contains("cannot approve"));
     }
 
     #[test]

@@ -16,4 +16,12 @@ credit reporters in the release notes unless they prefer otherwise.
 
 - The engine sends GET and HEAD requests only to the site you ask it to scan, identifies
   itself with a `shiprage/<version>` user agent, and writes reports only where you tell it.
-- The hooks read the pending tool call from stdin and never use the network.
+- The hooks read the pending tool call from stdin.
+- Once a day, the board or the session hook asks `api.github.com` for the latest release of this repository. The
+  request carries the version you have and nothing about you or your work. `SHIPRAGE_NO_UPDATE_CHECK=1` turns it off.
+- `shiprage update` downloads a release only after a yes, and compares its SHA-256. Release notes are shown as
+  plain text and are not passed to Claude.
+- The technical document is printed without scripts, without network and without access to other files.
+- Night sessions cannot approve a demo, launch a site or open a server, and do not start while a server is open.
+  These are guard rails: a session in `bypassPermissions` can do whatever its user can, so the engine only accepts
+  that mode inside the container.

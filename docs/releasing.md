@@ -27,7 +27,8 @@ Those wait for the next real release.
 5. Commit `Release vX.Y.Z`, tag `vX.Y.Z`, push the tag. The release workflow builds the
    binaries, writes checksums and drafts the GitHub release with the CHANGELOG section as
    the notes.
-6. Read the draft, check the assets download and run, then publish.
+6. Read the draft, check the assets download and run, then publish. From that moment, everyone who has shiprage
+   is shown these notes within a day, in the board and in Claude Code: write them for that reader.
 
 ## Release notes shape
 
@@ -43,5 +44,5 @@ One or two sentences: what this release is about and who should update.
 - …
 
 ### Install or update
-/plugin update shiprage · binaries below · `cargo install --git https://github.com/soyrageagency/shiprage shiprage`
+`shiprage update` · binaries below · `cargo install --git https://github.com/soyrageagency/shiprage shiprage`
 ```

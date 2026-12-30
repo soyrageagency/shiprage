@@ -1,26 +1,26 @@
 @page {
   size: A4;
   margin: 22mm 18mm 24mm;
-  @bottom-left { font: 600 8pt "Segoe UI", Arial, sans-serif; color: #15171a; vertical-align: top; padding-top: 6mm; white-space: pre; }
-  @bottom-center { font: 8pt "Segoe UI", Arial, sans-serif; color: #55585c; vertical-align: top; padding-top: 6mm; }
-  @bottom-right { content: counter(page) " / " counter(pages); font: 8pt "Segoe UI", Arial, sans-serif; color: #55585c; vertical-align: top; padding-top: 6mm; }
+  @bottom-left { font-size: 8pt; color: #15171a; vertical-align: top; padding-top: 6mm; white-space: pre; }
+  @bottom-center { font-size: 8pt; color: #55585c; vertical-align: top; padding-top: 6mm; }
+  @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #55585c; vertical-align: top; padding-top: 6mm; }
 }
 @page :first { margin: 0; @bottom-left { content: none; } @bottom-center { content: none; } @bottom-right { content: none; } }
 @page last { margin: 0; @bottom-left { content: none; } @bottom-center { content: none; } @bottom-right { content: none; } }
-:root { --main: #15171a; --on: #f3f3f0; --ink: #15171a; --soft: #55585c; --line: #c9cbc8; --tint: color-mix(in srgb, var(--main) 9%, #fff); --good: #1b7a45; --open: #a65a00; }
+:root { --main: #15171a; --on: #f3f3f0; --ink: #15171a; --soft: #55585c; --line: #c9cbc8; --tint: color-mix(in srgb, var(--main) 9%, #fff); --good: #1b7a45; --open: #a65a00; --grid: color-mix(in srgb, var(--main) 14%, #fff); --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace; --sans: "Segoe UI Variable Text", "Avenir Next", "Noto Sans", "Helvetica Neue", Arial, sans-serif; --text: var(--sans); --display: var(--sans); }
 * { box-sizing: border-box; margin: 0; }
-html { color: var(--ink); font: 9.4pt/1.5 "Segoe UI Variable Text", "Avenir Next", "Noto Sans", "Helvetica Neue", Arial, sans-serif; -webkit-print-color-adjust: exact; }
+html { color: var(--ink); font: 9.4pt/1.5 var(--text); -webkit-print-color-adjust: exact; }
 .i { display: block; flex: none; width: 4.4mm; height: 4.4mm; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 a { color: inherit; }
 b { font-weight: 600; }
 i, em { font-style: normal; }
-code { font: 0.9em ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
+code { font: 0.9em var(--mono); overflow-wrap: anywhere; }
 
 /* Cover */
 header { display: flex; flex-direction: column; justify-content: space-between; height: 297mm; padding: 20mm 18mm; background: var(--main); color: var(--on); font-size: 12pt; break-after: page; }
 header img { display: block; width: 100%; max-height: 96mm; margin-bottom: 14mm; object-fit: contain; object-position: 0 50%; }
 header img + .name { font-size: 34pt; letter-spacing: -0.03em; }
-header .name { font-size: 62pt; line-height: 0.96; letter-spacing: -0.045em; overflow-wrap: anywhere; }
+header .name { font: 400 62pt/0.96 var(--display); letter-spacing: -0.045em; overflow-wrap: anywhere; }
 header dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm; padding-top: 5mm; border-top: 0.5pt solid; }
 header .i { width: 6mm; height: 6mm; margin-bottom: 4mm; }
 header dt { font-size: 8.5pt; }
@@ -36,16 +36,18 @@ nav li li { border-top: 0.4pt solid var(--line); }
 nav li li i { width: 7mm; color: var(--soft); }
 nav b { font-size: 13pt; }
 nav .i { width: 7mm; height: 7mm; }
+nav ol:empty { display: none; }
 
 /* Chapters */
 section { break-before: page; }
-h1 { display: flex; align-items: flex-end; justify-content: space-between; flex-direction: row-reverse; min-height: 46mm; margin-bottom: 9mm; padding: 7mm; background: var(--main); color: var(--on); font-size: 32pt; font-weight: 400; line-height: 1.05; letter-spacing: -0.03em; }
+h1 { display: flex; align-items: flex-end; justify-content: space-between; flex-direction: row-reverse; min-height: 46mm; margin-bottom: 9mm; padding: 7mm; background: var(--main); color: var(--on); font: 400 32pt/1.05 var(--display); letter-spacing: -0.03em; }
 h1 .i { width: 24mm; height: 24mm; stroke-width: 0.8; }
-h2 { display: flex; align-items: center; gap: 4mm; margin: 10mm 0 4mm; padding-top: 3mm; border-top: 1.2pt solid var(--ink); font-size: 15pt; font-weight: 500; line-height: 1.2; letter-spacing: -0.012em; break-after: avoid; }
+h2 { display: flex; align-items: center; gap: 4mm; margin: 10mm 0 4mm; padding-top: 3mm; border-top: 1.2pt solid var(--ink); font: 500 15pt/1.2 var(--display); letter-spacing: -0.012em; break-after: avoid; }
 h2 .i { width: 7mm; height: 7mm; stroke-width: 1.3; }
 h2 i { margin-left: auto; color: var(--soft); font-size: 9pt; letter-spacing: 0; }
 h1 + h2, h1 + div:empty + h2 { margin-top: 0; }
 section > div, section > p, section > ul, section > dl, section > table { margin-left: 11mm; }
+section > p:has(+ .keys) { break-after: avoid; }
 h3 { margin: 5mm 0 2mm; font-size: 10.5pt; break-after: avoid; }
 p, ul, ol, pre, table { margin-bottom: 3.5mm; }
 ul { break-inside: avoid; }
@@ -89,9 +91,10 @@ td > .i { float: left; width: 4mm; height: 4mm; margin: 0.2mm 2.5mm 0 0; color: 
 .net .who .i { grid-row: auto; width: 6mm; height: 6mm; }
 
 /* Database */
-.tables { columns: 3; column-gap: 4mm; break-inside: avoid; }
+.schema { break-inside: avoid; }
+.tables { columns: 3; column-gap: 4mm; }
 .tables > div { margin-bottom: 3.4mm; border: 0.4pt solid var(--ink); font-size: 8pt; break-inside: avoid; }
-.tables h3 { margin: 0; padding: 1.4mm 2.5mm; background: var(--ink); color: #fff; font: 600 8.4pt ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.tables h3 { margin: 0; padding: 1.4mm 2.5mm; background: var(--ink); color: #fff; font: 600 8.4pt var(--mono); }
 .tables p { position: relative; display: flex; justify-content: space-between; gap: 2mm; margin: 0; padding: 0.55mm 2.5mm 0.55mm 7.5mm; border-top: 0.3pt solid var(--line); }
 .tables p .i { position: absolute; top: 1.1mm; left: 2.3mm; width: 3.4mm; height: 3.4mm; }
 .tables p i { color: var(--soft); }

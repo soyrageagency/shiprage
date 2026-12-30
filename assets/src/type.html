@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <title>shiprage artwork</title>
 <!-- One rule draws every heading: letters rise out of the page, almost gone at the top and solid grey at the baseline.
-     ?word=shiprage&theme=light|dark&kind=banner|head|icon -->
+     ?word=shiprage&theme=light|dark&kind=banner|head|icon|cta|tile -->
 <style>
   :root { --bg: #0d1117; --hi: 238 240 244; --fg: #f2f3f5; --dim: #8b919b; }
   [data-theme="light"] { --bg: #ffffff; --hi: 58 62 70; --fg: #0f1115; --dim: #5d636d; }
@@ -19,18 +19,43 @@
   [data-kind="head"] .word { left: 0; bottom: 20px; font-size: 166px; }
   .say { position: absolute; left: 48px; top: 48px; font-size: 46px; line-height: 1.12; font-weight: 600; letter-spacing: -.03em; width: 700px; }
   .by { position: absolute; right: 48px; top: 55px; font-size: 19px; line-height: 1.5; font-weight: 500; color: var(--dim); text-align: right; }
-  :not([data-kind="banner"]) > body > :is(.say, .by) { display: none; }
+  [data-kind="cta"] { --bg: #1a86e0; --hi: 255 255 255; --fg: #fff; --dim: #fff; }
+  [data-kind="cta"] body { height: 420px; }
+  [data-kind="cta"] .word { bottom: 34px; font-size: 200px; transform: scaleY(1.25); transform-origin: 0 100%; }
+  [data-kind="tile"] body { width: 620px; height: 220px; background: var(--tile); color: var(--ink); }
+  .tile { display: none; position: absolute; inset: 34px 36px; }
+  [data-kind="tile"] .tile { display: block; }
+  .tile b { display: block; font: 900 58px/.95 "Basement Grotesque", sans-serif; letter-spacing: -.03em; }
+  .tile span { position: absolute; left: 0; bottom: 0; font-size: 25px; line-height: 1.25; font-weight: 500; }
+  [data-kind="tile"] .word { display: none; }
+  :not([data-kind="banner"], [data-kind="cta"]) > body > :is(.say, .by) { display: none; }
 </style>
 <body>
   <div class="say">Brands and websites for clients, from one sentence to launch.</div>
   <div class="by">Claude Code plugin<br>Rust engine<br>Free, by NowRage</div>
   <div class="word"></div>
+  <div class="tile"><b></b><span></span></div>
   <script>
     const q = new URLSearchParams(location.search), r = document.documentElement
     r.dataset.theme = q.get('theme') ?? 'dark'; r.dataset.kind = q.get('kind') ?? 'banner'
     const w = document.querySelector('.word'); w.textContent = q.get('word') ?? 'shiprage'
+    if (r.dataset.kind === 'cta') {
+      document.querySelector('.say').textContent = 'Rather have a studio do it?'
+      document.querySelector('.by').innerHTML = 'Design, audit and care<br>nowrage.net<br>contact@soyrage.es'
+    }
+    const TILES = {
+      donate: ['Donate', 'Keeps it free, with no paid version', '#f4d738', '#15171a'],
+      star: ['Star', 'Helps other people find it', '#1a86e0', '#ffffff'],
+      bug: ['Report a bug', 'Say what you did and what happened', '#2b323c', '#ffffff'],
+      idea: ['Share an idea', 'What would save you time?', '#dcdeda', '#15171a'],
+    }
+    if (r.dataset.kind === 'tile') {
+      const [title, why, tile, ink] = TILES[q.get('word')]
+      document.querySelector('.tile b').textContent = title; document.querySelector('.tile span').textContent = why
+      document.body.style.setProperty('--tile', tile); document.body.style.setProperty('--ink', ink)
+    }
     document.fonts.load('900 200px "Basement Grotesque"').then(() => {   // the banner word always spans the full measure
-      if (r.dataset.kind === 'banner') { const g = document.createRange(); g.selectNodeContents(w); w.style.fontSize = 200 * 1196 / g.getBoundingClientRect().width + 'px' }
+      if (['banner', 'cta'].includes(r.dataset.kind)) { const g = document.createRange(); g.selectNodeContents(w); w.style.fontSize = 200 * 1196 / g.getBoundingClientRect().width + 'px' }
       r.dataset.ready = 1
     })
   </script>

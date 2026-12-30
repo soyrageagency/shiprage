@@ -14,7 +14,7 @@ mod pages;
 mod pdf;
 pub mod photo;
 pub mod print;
-mod render;
+pub(crate) mod render;
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -178,7 +178,7 @@ pub fn run(brand_json: &Path, out: &Path) -> Result<Summary> {
             "card-back" => Ok(mockups::trimmed(&cards[1])),
             path => read(Path::new(path)),
         })?;
-        add(format!("06-mockups/{}.png", photo.name), png);
+        add(format!("06-mockups/{}.png", file_name(&photo.name)), png);
     }
 
     // 08 Print: business cards at real size with bleed, ready for a printer.
@@ -209,7 +209,7 @@ pub fn run(brand_json: &Path, out: &Path) -> Result<Summary> {
     // 00 Guidelines PDF: the designed manual, or the built-in layout.
     let (pdf, page_total) = match &b.manual {
         Some(html) => {
-            let pdf = print::html_to_pdf(html)?;
+            let pdf = print::html_to_pdf(html, true)?;
             let n = print::page_count(&pdf);
             (pdf, n)
         }
@@ -373,9 +373,25 @@ fn readme(b: &Brand, patterns: bool) -> String {
     )
 }
 
+/// A name from brand.json as one plain file name: it can never choose a folder.
+fn file_name(name: &str) -> String {
+    let words = name.split(|c: char| !(c.is_alphanumeric() || c == '-' || c == '_')).filter(|w| !w.is_empty());
+    let name = words.collect::<Vec<_>>().join("-");
+    if name.is_empty() { "photo".into() } else { name }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_name_cannot_leave_the_kit() {
+        for (name, file) in
+            [("hand", "hand"), ("../../x", "x"), ("C:\\a/b", "C-a-b"), ("..", "photo"), ("Mano é", "Mano-é")]
+        {
+            assert_eq!(file_name(name), file);
+        }
+    }
 
     /// A designed kit: the studio's files must win over every built-in layout.
     #[test]

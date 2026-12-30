@@ -1,0 +1,55 @@
+/* Blueprint: a drawing sheet with its grid, its lines and its title block. */
+@page { margin: 18mm 16mm 24mm; }
+header { position: relative; padding: 12mm; font-family: var(--mono);
+  background: linear-gradient(color-mix(in srgb, var(--on) 13%, transparent) 0.2mm, transparent 0.2mm) 0 0 / 7mm 7mm, linear-gradient(90deg, color-mix(in srgb, var(--on) 13%, transparent) 0.2mm, transparent 0.2mm) 0 0 / 7mm 7mm, var(--main); }
+header::before { position: absolute; inset: 7mm; border: 0.4mm solid; content: ""; }
+header > p { padding: 3mm 4mm; font-size: 10pt; }
+header > div { display: flex; flex-direction: column; justify-content: center; flex: 1; padding: 0 12mm; }
+header img { max-height: 90mm; padding: 9mm; margin-bottom: 7mm; outline: 0.25mm dashed; }
+header .name, header img + .name { font: 400 26pt/1.1 var(--mono); letter-spacing: -0.03em; }
+header dl { align-self: flex-end; grid-template-columns: 1fr 1fr; gap: 0; width: 118mm; margin: 0 -5mm -5mm 0; padding: 0; border: 0.4mm solid; background: var(--main); }
+header dl div { position: relative; padding: 3mm 4mm; }
+header dl div:nth-child(even) { border-left: 0.25mm solid; }
+header dl div:nth-child(n + 3) { border-top: 0.25mm solid; }
+header .i { position: absolute; top: 3mm; right: 3mm; width: 4.5mm; height: 4.5mm; margin: 0; }
+header dt { font-size: 7pt; }
+header dd { font-size: 10pt; font-weight: 400; }
+
+nav > ol { gap: 0; border: 0.3mm solid var(--ink); }
+nav > ol > li { padding: 5mm; border: 0.12mm solid var(--ink); }
+nav li a { font: 8.6pt/1.4 var(--mono); }
+nav b { font: 600 11pt var(--mono); }
+nav li li { border-top-style: dashed; }
+
+h1, h2, h3, th { font-family: var(--mono); }
+h1 { align-items: stretch; min-height: 0; padding: 0; border: 0.4mm solid var(--ink); background: none; color: var(--ink); font-size: 20pt; letter-spacing: -0.04em; }
+h1 span { flex: 1; padding: 9mm 6mm; }
+h1 .i { width: 30mm; height: auto; padding: 6mm; border-left: 0.25mm solid var(--ink); background: var(--main); color: var(--on); stroke-width: 0.8; }
+h2 { gap: 3mm; margin-top: 9mm; padding: 0 0 2mm; border: 0; border-bottom: 0.25mm solid var(--ink); font-size: 11.5pt; font-weight: 600; letter-spacing: -0.02em; }
+h2 .i { width: 5.5mm; height: 5.5mm; }
+h2 i { order: -1; margin: 0; padding: 0.6mm 1.8mm; background: var(--main); color: var(--on); font-size: 8.4pt; }
+section > div, section > p, section > ul, section > dl, section > table { margin-left: 0; }
+section > table { width: 100%; }
+table { border: 0.25mm solid var(--ink); }
+th, td { padding: 1.8mm 2.6mm; border: 0.12mm solid var(--ink); }
+th { background: var(--tint); font-size: 8pt; }
+.numbers { gap: 0; border: 0.25mm solid var(--ink); }
+.numbers div { background: none; font-family: var(--mono); }
+.numbers div + div { border-left: 0.12mm solid var(--ink); }
+.numbers .i { float: right; }
+.numbers dd { margin: 0; font-size: 24pt; }
+.numbers dt { font-size: 7.6pt; }
+.flow ol li::before { border-radius: 0; font-family: var(--mono); }
+.net { padding: 8mm 4mm; border: 0.12mm solid var(--ink);
+  background: linear-gradient(var(--grid) 0.15mm, transparent 0.15mm) 0 0 / 5mm 5mm, linear-gradient(90deg, var(--grid) 0.15mm, transparent 0.15mm) 0 0 / 5mm 5mm; }
+.net .box { width: 58mm; border-width: 0.3mm; font-family: var(--mono); }
+.net b { font-size: 9.6pt; }
+.net span, .net em { font-size: 7.4pt; }
+.net .who { width: auto; border-radius: 0; }
+.tables h3 { background: var(--main); color: var(--on); }
+.log > li::before { border-radius: 0; background: #fff; border: 0.5mm solid var(--main); }
+.log b, .log time { font-family: var(--mono); }
+.palette i { outline: 0.12mm solid var(--ink); outline-offset: 1mm; margin-bottom: 3mm; }
+body > footer { position: relative; font-family: var(--mono); background: linear-gradient(#ffffff17 0.2mm, transparent 0.2mm) 0 0 / 7mm 7mm, linear-gradient(90deg, #ffffff17 0.2mm, transparent 0.2mm) 0 0 / 7mm 7mm, #15171a; }
+footer::before { position: absolute; inset: 7mm; border: 0.4mm solid; content: ""; }
+footer .who { font-size: 30pt; }

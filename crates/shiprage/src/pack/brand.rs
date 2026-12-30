@@ -27,6 +27,10 @@ pub struct Brand {
     /// Marks every page as a draft proposal.
     #[serde(default)]
     pub draft: bool,
+    /// Look of the technical document: poster, magazine, blueprint, index or folder. Without it, one is
+    /// chosen from the name of the project.
+    #[serde(default)]
+    pub document: Option<crate::dossier::Style>,
     pub agency: Agency,
     pub logo: LogoSpec,
     pub colors: Vec<ColorSpec>,

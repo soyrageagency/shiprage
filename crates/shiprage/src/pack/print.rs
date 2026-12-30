@@ -36,8 +36,9 @@ pub(crate) fn browser() -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.is_file())
 }
 
-/// Page size comes from the `@page` rule of the document.
-pub fn html_to_pdf(html: &Path) -> Result<Vec<u8>> {
+/// Page size comes from the `@page` rule of the document. `files` lets the page read its neighbours, such as
+/// the fonts of a manual; a page made from the text of a project does not need it.
+pub fn html_to_pdf(html: &Path, files: bool) -> Result<Vec<u8>> {
     let page = std::fs::canonicalize(html).with_context(|| format!("cannot read {}", html.display()))?;
     let url = url::Url::from_file_path(plain(&page)).ok().context("the manual path cannot be opened as a file URL")?;
     let Some(exe) = browser() else {
@@ -48,15 +49,15 @@ pub fn html_to_pdf(html: &Path) -> Result<Vec<u8>> {
     let tmp = std::env::temp_dir().join(format!("shiprage-print-{}", std::process::id()));
     std::fs::create_dir_all(&tmp)?;
     let out = tmp.join("manual.pdf");
-    let result = print(&exe, url.as_str(), &tmp, &out);
+    let result = print(&exe, url.as_str(), &tmp, &out, files);
     let _ = std::fs::remove_dir_all(&tmp);
     result
 }
 
-fn print(exe: &Path, url: &str, profile: &Path, out: &Path) -> Result<Vec<u8>> {
+fn print(exe: &Path, url: &str, profile: &Path, out: &Path, files: bool) -> Result<Vec<u8>> {
     let mut child = Command::new(exe)
         .args(["--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions", "--no-pdf-header-footer"])
-        .arg("--allow-file-access-from-files")
+        .args(files.then_some("--allow-file-access-from-files"))
         .arg(format!("--user-data-dir={}", profile.join("profile").display()))
         .arg(format!("--print-to-pdf={}", out.display()))
         .arg(url)

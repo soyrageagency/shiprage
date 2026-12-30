@@ -130,6 +130,36 @@ pub fn ico(pngs: &[(u32, Vec<u8>)]) -> Vec<u8> {
     out
 }
 
+/// The files of a typeface for a web page, with the weights each one covers. `files` come before the ones
+/// installed on this computer.
+pub fn webfont(family: &str, files: &[&Path]) -> Vec<(String, Vec<u8>)> {
+    let packed = files.iter().find_map(|f| std::fs::read(f).ok().filter(|d| d.starts_with(b"wOF")));
+    if let Some(data) = packed {
+        return vec![("100 900".into(), data)];
+    }
+    let mut db = fontdb::Database::new();
+    for file in files {
+        let _ = db.load_font_file(file);
+    }
+    db.load_system_fonts();
+    let find = |weight: u16| {
+        let id = db.query(&fontdb::Query {
+            families: &[fontdb::Family::Name(family)],
+            weight: fontdb::Weight(weight),
+            ..Default::default()
+        })?;
+        // A page cannot read the second face of a collection.
+        db.with_face_data(id, |data, index| (index == 0 && !data.starts_with(b"ttcf")).then(|| data.to_vec())).flatten()
+    };
+    match (find(400), find(600)) {
+        (Some(regular), Some(bold)) if regular != bold => {
+            vec![("100 500".into(), regular), ("501 900".into(), bold)]
+        }
+        (Some(one), _) | (None, Some(one)) => vec![("100 900".into(), one)],
+        (None, None) => Vec::new(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

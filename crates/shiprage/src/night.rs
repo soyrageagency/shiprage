@@ -84,7 +84,51 @@ struct Running {
     log: PathBuf,
 }
 
+/// A file that says night work is going on. The variable of the session can be removed by the session; this is
+/// looked at as well, and it is outside the folder the session works in.
+struct Watch(PathBuf);
+
+impl Watch {
+    fn start() -> Result<Self> {
+        let home = crate::home()?;
+        std::fs::create_dir_all(&home)?;
+        let watch = Self(home.join("night"));
+        watch.beat()?;
+        Ok(watch)
+    }
+
+    fn beat(&self) -> Result<()> {
+        Ok(std::fs::write(&self.0, crate::utc_now())?)
+    }
+}
+
+impl Drop for Watch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// Is night work going on? Then nobody is there to approve, launch or open a server. A file that has not been
+/// written for two minutes was left by a computer that went off.
+pub fn working() -> bool {
+    let recent = |file: PathBuf| {
+        let age = std::fs::metadata(file).ok()?.modified().ok()?.elapsed().unwrap_or_default();
+        Some(age < Duration::from_secs(120))
+    };
+    std::env::var_os("SHIPRAGE_NIGHT").is_some()
+        || crate::home().ok().and_then(|h| recent(h.join("night"))).unwrap_or(false)
+}
+
 pub fn run(studio: &Studio, opt: &Options, mut say: impl FnMut(&str)) -> Result<PathBuf> {
+    let open = crate::server::Servers::new(Studio(studio.0.clone()))?.reachable();
+    if !open.is_empty() {
+        bail!(
+            "a server is still open ({}). Close it before night work: shiprage server close <client>",
+            open.join(", ")
+        );
+    }
+    let watch = Watch::start()?;
+    let mut beat = Instant::now();
     let mut report = format!("# Night of {}\n", crate::today());
     let mut queue = VecDeque::new();
     for (client, task) in plan(studio, &opt.only)? {
@@ -103,6 +147,10 @@ pub fn run(studio: &Studio, opt: &Options, mut say: impl FnMut(&str)) -> Result<
             running.push(start(studio, client, &task, opt)?);
         }
         std::thread::sleep(Duration::from_millis(500));
+        if beat.elapsed() > Duration::from_secs(20) {
+            watch.beat()?;
+            beat = Instant::now();
+        }
         let mut still = Vec::new();
         for mut r in running {
             let end = match r.child.try_wait()? {

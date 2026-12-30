@@ -11,6 +11,7 @@
   <a href="#brands">Brands</a> ·
   <a href="#engine">Engine</a> ·
   <a href="#studio">Studio</a> ·
+  <a href="#build-it">Developers</a> ·
   <a href="#support-the-project">Donate</a> ·
   <a href="https://nowrage.net/?utm_source=github&utm_medium=readme&utm_campaign=shiprage">Built by NowRage</a>
 </p>
@@ -70,8 +71,10 @@ The scripts download the binary for your platform from this repository's
 | ![Help: the six stages, who has to move, the keys](assets/gallery/tui-help.png) | ![Support: donate, report a bug, suggest an idea, work with NowRage](assets/gallery/tui-support.png) |
 |---|---|
 
-English and Spanish, on Windows, macOS and Linux.
+The board speaks English and Spanish, on Windows, macOS and Linux. **More languages are coming soon.** In Claude Code
+you can already write in yours.
 
+When there is a new version, the board opens its changelog and Claude Code mentions it. `shiprage update` installs it.
 
 <h2 id="websites">
   <picture>
@@ -136,9 +139,14 @@ never to Claude.
 `shiprage map --pdf` prints how the project works: server diagram, database, API, security measures, operations
 and every change with its date, in the client's language.
 
-![Pages of a technical document](assets/gallery/technical.jpg)
+Two clients should not receive the same document. There are five looks, and each uses the client's logo, colours and
+typefaces: `poster`, `magazine`, `blueprint`, `index` and `folder`. Choose one with `--style`, or let the project's name decide.
 
-<sub>Sample document for the booking template in [`templates/booking`](templates/booking).</sub>
+![Five covers: poster, magazine, blueprint, index and folder](assets/gallery/documents.jpg)
+
+![Inside three of them: magazine, blueprint and folder](assets/gallery/document-pages.jpg)
+
+<sub>Samples for fictional clients, made from the booking API in [`templates/booking`](templates/booking).</sub>
 
 ### Design it in Figma or Framer, ship it with shiprage
 
@@ -233,6 +241,7 @@ make), `craft-reviewer` (gate review with evidence), `seo-strategist`, `performa
 | Plain-language intent | Notices "make me a website…" in a dozen languages and starts the workflow instead of jumping to code |
 | Secret guard | Blocks writing live API keys or private keys into source files; `.env` stays allowed |
 | Branch guard | Blocks force-pushes to `main`, `production` and similar branches |
+| New version | Says once when there is a newer shiprage, and what changed |
 
 <h2 id="brands">
   <picture>
@@ -343,6 +352,7 @@ Use `--fail-under 85` in CI to stop a regression before it reaches a client:
 | `shiprage server` | Temporary access to a server, with a key that expires |
 | `shiprage night` | Works through approved clients, one Claude Code session each |
 | `shiprage sign` | Signs a site in the browser console, or finds the signature in a copy |
+| `shiprage update` | Shows what is new in the latest version and installs it |
 
 ### Real screenshots
 
@@ -381,39 +391,113 @@ Skills such as taste-skill, impeccable and anti-slop shape how a single interfac
 shiprage runs the whole client project around it: brief, direction, content truth, legal
 pages, launch and handoff, and it verifies the result with a scanner. They work well together.
 
-## FAQ
+<h2 id="answers">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/head-answers-dark.png">
+    <img alt="Answers" src="assets/head-answers-light.png" width="100%">
+  </picture>
+</h2>
 
-**Do I need to know Rust?** No. The plugin is Markdown and two small Node scripts; the engine
-is a prebuilt binary.
+<details open>
+<summary><b>Is it really free, also for paid client work?</b></summary>
+<br>
 
-**Does it send my data anywhere?** The plugin does not. The engine only requests the site you
-point it at. Reports stay on your machine.
+Yes. There is no paid version and no limit of clients. What you make with it is yours and your client's. See the [licence](#licence) if you want to redistribute shiprage itself.
 
-**Does it leave a mark on my client's work?** Yes, and you should know where. Sites are signed with a line in
-the browser console that says they were made with shiprage by NowRage. The technical document carries the NowRage
-logo and a build record, and backends carry the same credit in Docker labels and the database. The text is encoded,
-so a copied site can be traced to the original. Nothing is
-visible on the page, nothing is tracked and nothing connects to us.
+</details>
 
-**Can I use it for paid client work?** Yes. See the licence below for redistribution terms.
+<details>
+<summary><b>Do I need to know how to code?</b></summary>
+<br>
 
-**Is the compliance skill legal advice?** No. It is an engineering checklist; legal texts
-belong to the client's adviser.
+No. You write what you need in Claude Code, in your language, and answer questions. The engine is a prebuilt program.
 
-## Need it done for you?
+</details>
 
-shiprage is made by [NowRage](https://nowrage.net/?utm_source=github&utm_medium=readme&utm_campaign=shiprage), a web studio in Spain. If you would rather have the brand or the
-site designed, audited or looked after for you, **[ask for a free review](https://nowrage.net/?utm_source=github&utm_medium=readme&utm_campaign=shiprage-cta)** or write to
-[contact@soyrage.es](mailto:contact@soyrage.es).
+<details>
+<summary><b>Does it send my data anywhere?</b></summary>
+<br>
 
-## Support the project
+No. Reports, clients and documents stay on your computer. The engine requests the sites you point it at. Once a day, shiprage asks GitHub whether there is a new version, and sends nothing about you or your work. `SHIPRAGE_NO_UPDATE_CHECK=1` turns that off.
 
-shiprage is free and has no paid version. Donations pay for the time it takes to maintain it:
-**[donate with PayPal](https://www.paypal.com/paypalme/soyrageagency)**. For a company sponsorship, write to
+</details>
+
+<details>
+<summary><b>Does it leave a mark on my client's work?</b></summary>
+<br>
+
+Yes, and you should know where. Sites are signed with a line in the browser console that says they were made with shiprage by NowRage. The technical document carries the NowRage logo and a build record, and backends carry the same credit in Docker labels and the database. The text is encoded, so a copied site can be traced to the original. Nothing is visible on the page, nothing is tracked and nothing connects to us.
+
+</details>
+
+<details>
+<summary><b>How do I update it?</b></summary>
+<br>
+
+You will be told: the board in the terminal opens the changelog of a new version, and Claude Code mentions it when you start a session. Then run `shiprage update`. It installs only when you say yes, and compares the SHA-256 of the file first.
+
+</details>
+
+<details>
+<summary><b>Will every client get the same design?</b></summary>
+<br>
+
+No. Direction starts from the business, typefaces change with each brand, and the technical document has five different looks.
+
+</details>
+
+<details>
+<summary><b>Is the compliance skill legal advice?</b></summary>
+<br>
+
+No. It is an engineering checklist; legal texts belong to the client's adviser.
+
+</details>
+
+[![Rather have a studio do it? NowRage: design, audit and care](assets/cta-nowrage.png)](https://nowrage.net/?utm_source=github&utm_medium=readme&utm_campaign=shiprage-cta)
+
+shiprage is made by [NowRage](https://nowrage.net/?utm_source=github&utm_medium=readme&utm_campaign=shiprage), a web studio in Spain. We can design the brand or the site for you, audit one you already have, or
+look after it. **[Ask for a free review](https://nowrage.net/?utm_source=github&utm_medium=readme&utm_campaign=shiprage-cta)** or write to [contact@soyrage.es](mailto:contact@soyrage.es).
+
+<h2 id="support-the-project">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/head-support-dark.png">
+    <img alt="Support the project" src="assets/head-support-light.png" width="100%">
+  </picture>
+</h2>
+
+<p>
+  <a href="https://www.paypal.com/paypalme/soyrageagency"><img alt="Donate with PayPal: keeps it free, with no paid version" src="assets/tile-donate.png" width="49%"></a>
+  <a href="https://github.com/soyrageagency/shiprage"><img alt="Star: helps other people find it" src="assets/tile-star.png" width="49%"></a>
+  <a href="https://github.com/soyrageagency/shiprage/issues/new?template=bug.yml"><img alt="Report a bug" src="assets/tile-bug.png" width="49%"></a>
+  <a href="https://github.com/soyrageagency/shiprage/issues/new?template=idea.yml"><img alt="Share an idea" src="assets/tile-idea.png" width="49%"></a>
+</p>
+
+Donations pay for the time it takes to maintain it. To sponsor it as a company, write to
 [contact@soyrage.es](mailto:contact@soyrage.es?subject=Sponsor%20shiprage).
 
-A star helps other people find it. Mistakes and ideas are welcome as
-[issues](https://github.com/soyrageagency/shiprage/issues/new/choose).
+<h2 id="build-it">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/head-build-it-dark.png">
+    <img alt="Build it with us" src="assets/head-build-it-light.png" width="100%">
+  </picture>
+</h2>
+
+Code, skills, translations and mistakes found are all welcome.
+
+| Read | To |
+|---|---|
+| [Developer manual](docs/developers.md) | Run your own copy, know where everything is, and add a rule, a skill, a document style or a language |
+| [Working method](docs/methodology.md) | See how a project goes from a sentence to a live site, and the seven rules behind it |
+| [Contributing](CONTRIBUTING.md) | Send a pull request |
+
+```bash
+git clone https://github.com/soyrageagency/shiprage && cd shiprage
+cargo run                   # the board
+claude --plugin-dir .       # Claude Code with your copy
+```
+
+**Good places to start:** more languages for the board, looks for the technical document, rules for `scan`.
 
 ## Licence
 
@@ -421,5 +505,3 @@ A star helps other people find it. Mistakes and ideas are welcome as
 run a modified version as a service, you must publish your changes under the same licence and
 keep the attribution described in [NOTICE](NOTICE). "NowRage" and "shiprage" are trademarks of
 NowRage; forks must use a different name.
-
-Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).

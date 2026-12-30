@@ -31,8 +31,81 @@ const MONTHS: [&str; 6] = [
     "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro",
 ];
 
+const LANGUAGES: [&str; 6] = ["en", "es", "fr", "de", "it", "pt"];
+
+/// The page is printed from a file, and its text comes from the project: nothing in it may run or load.
+const POLICY: &str = "<meta http-equiv=\"Content-Security-Policy\" \
+    content=\"default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'\">";
+
 const MARK: &str = include_str!("nowrage.svg");
 const STYLE: &str = include_str!("style.css");
+
+/// How the document looks. The contents are the same in all of them.
+#[derive(Clone, Copy, PartialEq, Debug, clap::ValueEnum, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Style {
+    /// Large areas of the client's colour
+    Poster,
+    /// White paper, big headlines, text in columns
+    Magazine,
+    /// A technical drawing, with grid and title block
+    Blueprint,
+    /// A reference book, with titles in the margin
+    Index,
+    /// Tabs and soft cards
+    Folder,
+}
+
+impl Style {
+    /// A project always gets the same one, and two clients of the same studio rarely do.
+    fn of(name: &str) -> Self {
+        const ALL: [Style; 5] = [Style::Poster, Style::Magazine, Style::Blueprint, Style::Index, Style::Folder];
+        let sum = name.bytes().fold(7u32, |sum, b| sum.wrapping_mul(31).wrapping_add(b.into()));
+        ALL[sum as usize % ALL.len()]
+    }
+
+    fn css(self) -> &'static str {
+        match self {
+            Style::Poster => "",
+            Style::Magazine => include_str!("styles/magazine.css"),
+            Style::Blueprint => include_str!("styles/blueprint.css"),
+            Style::Index => include_str!("styles/index.css"),
+            Style::Folder => include_str!("styles/folder.css"),
+        }
+    }
+}
+
+/// The client's own typefaces, from their files or from the ones installed on this computer.
+fn fonts(brand: &Brand) -> String {
+    let mut out = String::new();
+    for (name, font) in [("display", brand.display()), ("text", brand.body())] {
+        let family = font.family.replace(['"', '\\', '<'], "");
+        let files: Vec<&Path> = font.files.iter().map(|f| f.as_path()).collect();
+        let found = crate::pack::render::webfont(&font.family, &files);
+        if found.is_empty() {
+            eprintln!(
+                "warning: `{family}` is not installed and has no `files` in brand.json; a system font takes its place"
+            );
+        }
+        for (weights, data) in found {
+            let _ = write!(
+                out,
+                "@font-face{{font-family:\"client-{name}\";font-weight:{weights};src:url(data:font/sfnt;base64,{})}}",
+                STANDARD.encode(data)
+            );
+        }
+        let stack = format!("\"client-{name}\",\"{family}\"");
+        let _ = write!(out, ":root{{--{name}:{stack},var(--sans)}}");
+        if name == "text" {
+            let _ = write!(
+                out,
+                "@page{{@bottom-left{{font-family:{stack},Arial}}@bottom-center{{font-family:{stack},Arial}}\
+                 @bottom-right{{font-family:{stack},Arial}}}}"
+            );
+        }
+    }
+    out
+}
 
 /// Titles and table heads that `shiprage map` writes in English, for readers of other languages.
 /// In order: en, es, fr, de, it, pt.
@@ -191,7 +264,7 @@ const LABELS: [[&str; 6]; 46] = [
 ];
 
 fn column(lang: &str) -> usize {
-    ["en", "es", "fr", "de", "it", "pt"].iter().position(|l| lang.starts_with(l)).unwrap_or(0)
+    LANGUAGES.iter().position(|l| lang.starts_with(l)).unwrap_or(0)
 }
 
 fn label(text: &str, lang: usize) -> &str {
@@ -199,7 +272,7 @@ fn label(text: &str, lang: usize) -> &str {
 }
 
 /// `2026-12-30` as people write it. Anything else stays as it is.
-fn date(iso: &str, lang: usize) -> String {
+pub(crate) fn date(iso: &str, lang: usize) -> String {
     let parts: Vec<usize> = iso.split('-').filter_map(|p| p.parse().ok()).collect();
     let [year, month @ 1..=12, day] = parts[..] else { return escape(iso) };
     let month = MONTHS[lang].split(' ').nth(month - 1).unwrap_or_default();
@@ -281,7 +354,7 @@ fn sections(text: &str) -> Vec<Section> {
 }
 
 /// Returns the HTML that becomes the PDF.
-pub fn document(root: &Path, language: &str) -> Result<String> {
+pub fn document(root: &Path, language: &str, style: Option<Style>) -> Result<String> {
     super::map::check(root)?;
     let lang = column(language);
     let say = |text| label(text, lang);
@@ -324,7 +397,7 @@ pub fn document(root: &Path, language: &str) -> Result<String> {
             continue;
         }
         title = name;
-        record = builds.first().map_or("", |l| l.trim_start_matches("Build record: ").trim_matches('`')).into();
+        record = escape(builds.first().map_or("", |l| l.trim_start_matches("Build record: ").trim_matches('`')));
         let libraries = text.lines().skip_while(|l| *l != "## Stack").skip(1).take_while(|l| !l.starts_with("## "));
         let libraries = libraries.filter(|l| l.starts_with("| `")).count();
         book.part(icon, say("The project"));
@@ -404,6 +477,12 @@ pub fn document(root: &Path, language: &str) -> Result<String> {
 
     let agency = brand.as_ref().map_or("NowRage", |b| b.agency.name.as_str());
     let (colours, logo) = brand.as_ref().and_then(cover).unwrap_or_default();
+    let style = style.or(brand.as_ref().and_then(|b| b.document)).unwrap_or_else(|| Style::of(&title));
+    let fonts = brand.as_ref().map(fonts).unwrap_or_default();
+    // The margins of a page do not see the variables of the document.
+    let (main, on) =
+        brand.as_ref().and_then(pair).map_or(("#15171a".into(), "#f3f3f0".into()), |(a, b)| (a.hex(), b.hex()));
+    let look = style.css().replace("$main", &main).replace("$on", &on);
     let mut card = String::new();
     for (icon, name, value) in [
         ("calendar", "Created", date(&first.date, lang)),
@@ -423,13 +502,15 @@ pub fn document(root: &Path, language: &str) -> Result<String> {
         quote(&last.version)
     );
     Ok(format!(
-        "<!doctype html><html lang=\"{language}\"><head><meta charset=\"utf-8\"><title>{title}: {document}</title>\
-         <style>{STYLE}{running}{colours}</style></head><body>\
+        "<!doctype html><html lang=\"{}\"><head><meta charset=\"utf-8\">{POLICY}<title>{title}: {document}</title>\
+         <style>{STYLE}{}{running}{colours}{fonts}</style></head><body>\
          <header><p>{document}</p><div>{logo}<p class=\"name\">{title}</p></div><dl>{card}</dl></header>\
          <nav><ol>{}</ol></nav>{}\
          <footer>{MARK}<div><p class=\"who\">NowRage</p><p>{}</p><p>{}</p>\
          <p><a href=\"https://nowrage.net\">nowrage.net</a><a href=\"mailto:contact@soyrage.es\">contact@soyrage.es</a></p></div>\
          <p class=\"record\">{}<code>{record}</code></p></footer></body></html>",
+        LANGUAGES[lang],
+        look,
         book.contents,
         book.body,
         say("Made with shiprage, a free tool by NowRage"),
@@ -466,7 +547,11 @@ fn network(services: &[facts::Service], lang: usize) -> String {
 }
 
 fn schema(tables: &[facts::Table], lang: usize) -> String {
-    let mut out = String::from("<div class=\"tables\">");
+    let mut out = String::from("<div class=\"schema\">");
+    if tables.iter().any(|t| t.columns.iter().any(|c| c.personal)) {
+        let _ = write!(out, "<p class=\"legend\">{}{}</p>", icons::icon("person"), label("personal data", lang));
+    }
+    out.push_str("<div class=\"tables\">");
     for table in tables {
         let _ = write!(out, "<div><h3>{}</h3>", escape(&table.name));
         for c in &table.columns {
@@ -481,11 +566,7 @@ fn schema(tables: &[facts::Table], lang: usize) -> String {
         }
         out.push_str("</div>");
     }
-    out.push_str("</div>");
-    if tables.iter().any(|t| t.columns.iter().any(|c| c.personal)) {
-        let _ = write!(out, "<p class=\"legend\">{}{}</p>", icons::icon("person"), label("personal data", lang));
-    }
-    out
+    out + "</div></div>"
 }
 
 fn palette(brand: &Brand) -> String {
@@ -503,13 +584,19 @@ fn palette(brand: &Brand) -> String {
     out + "</div>"
 }
 
-/// Colour and logo of the client.
-fn cover(brand: &Brand) -> Option<(String, String)> {
+/// The client's colour and the one that is read on it.
+fn pair(brand: &Brand) -> Option<(Rgb, Rgb)> {
     let background = Rgb::parse(&brand.colors.first()?.hex).ok()?;
     let (light, dark) = (Rgb::parse("#ffffff").ok()?, Rgb::parse("#15171a").ok()?);
     // The reversed logo is drawn for coloured backgrounds, and the words follow it.
     let on_dark = background.contrast(light) >= if brand.logo.reversed.is_some() { 3.0 } else { 4.5 };
-    let ink = if on_dark { light } else { dark };
+    Some((background, if on_dark { light } else { dark }))
+}
+
+/// Colour and logo of the client.
+fn cover(brand: &Brand) -> Option<(String, String)> {
+    let (background, ink) = pair(brand)?;
+    let on_dark = ink == Rgb::parse("#ffffff").ok()?;
     let logo = if on_dark { brand.logo.reversed.as_ref() } else { None };
     let logo = logo
         .and_then(|p| std::fs::read(p).ok())
@@ -518,8 +605,9 @@ fn cover(brand: &Brand) -> Option<(String, String)> {
 }
 
 fn inline(text: &str) -> String {
+    let events = Parser::new(text).filter(|e| !matches!(e, Event::Html(_) | Event::InlineHtml(_)));
     let mut out = String::new();
-    pulldown_cmark::html::push_html(&mut out, Parser::new(text));
+    pulldown_cmark::html::push_html(&mut out, events);
     out.trim().trim_start_matches("<p>").trim_end_matches("</p>").into()
 }
 
@@ -601,10 +689,10 @@ fn secret(text: &str) -> Option<String> {
     })
 }
 
-pub fn pdf(root: &Path, lang: &str) -> Result<Vec<u8>> {
+pub fn pdf(root: &Path, lang: &str, style: Option<Style>) -> Result<Vec<u8>> {
     let page = std::env::temp_dir().join(format!("shiprage-dossier-{}.html", std::process::id()));
-    std::fs::write(&page, document(root, lang)?)?;
-    let pdf = crate::pack::print::html_to_pdf(&page);
+    std::fs::write(&page, document(root, lang, style)?)?;
+    let pdf = crate::pack::print::html_to_pdf(&page, false);
     let _ = std::fs::remove_file(&page);
     pdf
 }
@@ -625,6 +713,13 @@ mod tests {
     }
 
     #[test]
+    fn each_client_has_a_look_and_keeps_it() {
+        assert_eq!(Style::of("Onda"), Style::of("Onda"));
+        let looks: Vec<_> = ["Onda", "grapa", "nácar", "Lola", "Norte", "Umbría"].map(Style::of).to_vec();
+        assert!(looks.iter().any(|s| *s != looks[0]), "{looks:?}");
+    }
+
+    #[test]
     fn pending_measures_are_counted_and_marked() {
         let page = html(
             "| Riesgo | Comprobado |\n|---|---|\n| a | Prueba |\n| b | Pendiente: en el servidor |\n",
@@ -641,6 +736,16 @@ mod tests {
         assert_eq!(date("2026-03-01", 1), "1 de marzo de 2026");
         assert_eq!(date("soon", 3), "soon");
         assert!(MONTHS.iter().all(|m| m.split(' ').count() == 12));
+    }
+
+    #[test]
+    fn html_from_the_project_does_not_reach_the_page() {
+        for text in
+            ["a <script>fetch('file:///x')</script> b", "<img src=x onerror=alert(1)>\n", "<iframe src=\"file:///\">"]
+        {
+            let page = inline(text) + &html(text, "", 0);
+            assert!(!page.contains("<script") && !page.contains("<img") && !page.contains("<iframe"), "{page}");
+        }
     }
 
     #[test]
