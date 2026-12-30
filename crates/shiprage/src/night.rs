@@ -116,7 +116,10 @@ pub fn working() -> bool {
 }
 
 fn marked(home: &Path) -> bool {
-    let Ok(files) = std::fs::read_dir(home) else { return false };
+    let files = match std::fs::read_dir(home) {
+        Ok(files) => files,
+        Err(e) => return e.kind() != std::io::ErrorKind::NotFound,
+    };
     files.flatten().filter(|f| f.file_name().to_string_lossy().starts_with("night-")).any(|f| {
         let written = f.metadata().and_then(|m| m.modified());
         written.map_or(true, |t| t.elapsed().unwrap_or_default() < Duration::from_secs(120))
@@ -126,9 +129,26 @@ fn marked(home: &Path) -> bool {
 /// No session outlives the run that watches it, however the run ends.
 impl Drop for Running {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        end(&mut self.child);
     }
+}
+
+/// Ends a session and what it started.
+fn end(child: &mut Child) {
+    if !matches!(child.try_wait(), Ok(None)) {
+        return;
+    }
+    let id = child.id();
+    let mut tree = if cfg!(windows) { Command::new("taskkill") } else { Command::new("kill") };
+    if cfg!(windows) {
+        tree.args(["/T", "/F", "/PID", &id.to_string()]);
+    } else {
+        // Every session starts in a group of its own.
+        tree.args(["-KILL", "--", &format!("-{id}")]);
+    }
+    let _ = tree.stdout(Stdio::null()).stderr(Stdio::null()).status();
+    let _ = child.kill();
+    let _ = child.wait();
 }
 
 pub fn run(studio: &Studio, opt: &Options, mut say: impl FnMut(&str)) -> Result<PathBuf> {
@@ -169,8 +189,7 @@ pub fn run(studio: &Studio, opt: &Options, mut say: impl FnMut(&str)) -> Result<
                 Some(status) if status.success() => "finished",
                 Some(_) => "stopped with an error",
                 None if r.started.elapsed() > opt.limit => {
-                    let _ = r.child.kill();
-                    let _ = r.child.wait();
+                    end(&mut r.child);
                     "stopped at the time limit; continue it by hand"
                 }
                 None => {
@@ -211,6 +230,8 @@ fn start(studio: &Studio, client: Client, task: &Task, opt: &Options) -> Result<
     // Run where `clients/` is, so the paths in the skills work.
     let home = std::fs::canonicalize(&studio.0)?;
     command.current_dir(crate::pack::print::plain(home.parent().unwrap_or(Path::new("."))));
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
     let child = command
         .stdin(Stdio::null())
         .stderr(out.try_clone()?)
@@ -252,6 +273,21 @@ fn tail(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_session_ends_with_what_it_started() {
+        let mut command = if cfg!(windows) { Command::new("cmd") } else { Command::new("sh") };
+        command.args(if cfg!(windows) { ["/C", "ping -n 30 127.0.0.1"] } else { ["-c", "sleep 30; true"] });
+        #[cfg(unix)]
+        std::os::unix::process::CommandExt::process_group(&mut command, 0);
+        // The pipe closes only when the last process that holds it has gone.
+        let mut child = command.stdout(Stdio::piped()).spawn().unwrap();
+        let mut out = child.stdout.take().unwrap();
+        let started = Instant::now();
+        end(&mut child);
+        std::io::Read::read_to_end(&mut out, &mut Vec::new()).unwrap();
+        assert!(started.elapsed() < Duration::from_secs(15));
+    }
 
     #[test]
     fn one_run_does_not_hide_another() {

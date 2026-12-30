@@ -680,13 +680,16 @@ fn word(source: &str, short: &[&str], next: &mut bool) -> String {
             return format!("{q}{}{q}", text(inner, short, next));
         }
     }
+    // `-su value` may be several options with the secret after them, and `-psecretu` one with it inside: when
+    // it can be both, both are hidden.
+    let letters = source.strip_prefix('-').filter(|l| l.len() > 1 && l.chars().all(char::is_alphabetic));
+    let joined = letters.is_some_and(|l| short.iter().any(|o| l.ends_with(&o[1..])));
     if let Some(option) = short.iter().find(|o| source.starts_with(**o)) {
-        *next = source.len() == option.len();
-        return if *next { source.into() } else { format!("{option}{HIDDEN}") };
+        let alone = source.len() == option.len();
+        *next = alone || joined;
+        return if alone { source.into() } else { format!("{option}{HIDDEN}") };
     }
-    // `-sup value`: several short options together, the last one with the secret.
-    let joined = source.len() > 2 && source.starts_with('-') && !source.starts_with("--");
-    if joined && source[1..].chars().all(char::is_alphabetic) && short.iter().any(|o| source.ends_with(&o[1..])) {
+    if joined {
         *next = true;
         return source.into();
     }
@@ -1002,7 +1005,8 @@ mod tests {
             ("curl --user me:hunter2 a.b", "curl --user *** a.b"),
             ("curl --proxy-user=me:hunter2 a.b", "curl --proxy-user=*** a.b"),
             ("curl -su me:hunter2 a.b", "curl -su *** a.b"),
-            ("mysql -psecretp shop", "mysql -p*** shop"),
+            ("mysql -psecretp shop", "mysql -p*** ***"),
+            ("openssl version; curl -ku me:hunter2 a.b", "openssl 'version;' curl -k*** *** a.b"),
         ] {
             assert_eq!(mask(&words(command)), seen);
         }
