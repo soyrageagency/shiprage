@@ -263,21 +263,19 @@ fn settle(studio: &Studio, before: &[Client]) -> String {
         let _ = write!(text, "\n## Look at {}\n\n{said}.\n", client.name);
     }
     // Nobody opens a client at night, so one that has appeared starts from the beginning.
-    match studio.list() {
-        Ok(now) => {
-            for client in now.iter().filter(|c| before.iter().all(|b| b.slug != c.slug)) {
-                let start = Client { stage: Stage::Interview, demo_approved: None, ..client.clone() };
-                let undone = match studio.undo_decisions(&start) {
-                    Ok(_) => "It has no approval",
-                    Err(_) => "Do not trust its record",
-                };
-                let _ =
-                    write!(text, "\n## Look at {}\n\nThis client appeared during the night. {undone}.\n", client.name);
-            }
-        }
+    let folders = match studio.folders() {
+        Ok(folders) => folders,
         Err(e) => {
-            let _ = write!(text, "\nThe list of clients cannot be read: {e:#}\n");
+            let _ = write!(text, "\nThe folder of the clients cannot be read ({e:#}). Look at every approval.\n");
+            return text;
         }
+    };
+    for slug in folders.iter().filter(|slug| before.iter().all(|b| b.slug != **slug)) {
+        let reset = studio.get(slug).and_then(|client| {
+            studio.undo_decisions(&Client { stage: Stage::Interview, demo_approved: None, ..client })
+        });
+        let state = if reset.is_ok() { "It has no approval" } else { "Its record cannot be read. Do not trust it" };
+        let _ = write!(text, "\n## Look at {slug}\n\nThis client appeared during the night. {state}.\n");
     }
     text
 }
@@ -474,6 +472,19 @@ mod tests {
         s.approve("extra", "nobody", "invented").unwrap();
         assert!(settle(&s, &[before]).contains("appeared during the night"));
         assert!(s.get("extra").unwrap().demo_approved.is_none());
+
+        // A record that says it is another client, and one that cannot be read.
+        let record = std::fs::read_to_string(root.join("extra/client.json")).unwrap();
+        std::fs::create_dir_all(root.join("copy")).unwrap();
+        std::fs::write(root.join("copy/client.json"), record.replace("\"extra\"", "\"../lola\"")).unwrap();
+        std::fs::create_dir_all(root.join("torn")).unwrap();
+        std::fs::write(root.join("torn/client.json"), "{").unwrap();
+        let said = settle(&s, &[s.get("lola").unwrap()]);
+        assert!(
+            said.contains("## Look at copy") && said.contains("## Look at torn") && said.contains("cannot be read")
+        );
+        assert_eq!(s.get("copy").unwrap().slug, "copy");
+        assert!(s.get("../lola").is_err() && s.get("").is_err());
         std::fs::remove_dir_all(&root).unwrap();
     }
 

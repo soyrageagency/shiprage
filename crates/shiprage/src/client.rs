@@ -100,24 +100,35 @@ impl Studio {
     }
 
     pub fn list(&self) -> Result<Vec<Client>> {
-        let Ok(entries) = std::fs::read_dir(&self.0) else { return Ok(Vec::new()) };
-        let mut clients = Vec::new();
-        for entry in entries {
-            let file = entry?.path().join("client.json");
-            if file.is_file() {
-                clients.push(read(&file)?);
-            }
-        }
+        let mut clients = self.folders()?.iter().map(|slug| self.get(slug)).collect::<Result<Vec<_>>>()?;
         clients.sort_by(|a, b| a.stage.cmp(&b.stage).then_with(|| a.slug.cmp(&b.slug)));
         Ok(clients)
     }
 
+    /// Names of the folders that hold a client, whether or not its record can be read.
+    pub(crate) fn folders(&self) -> Result<Vec<String>> {
+        let Ok(entries) = std::fs::read_dir(&self.0) else { return Ok(Vec::new()) };
+        let mut names = Vec::new();
+        for entry in entries {
+            let entry = entry?;
+            if entry.path().join("client.json").is_file() {
+                names.push(entry.file_name().to_string_lossy().into_owned());
+            }
+        }
+        Ok(names)
+    }
+
+    /// A client is its folder: the name written in the record does not count.
     pub fn get(&self, slug: &str) -> Result<Client> {
+        let mut parts = Path::new(slug).components();
+        if !matches!((parts.next(), parts.next()), (Some(std::path::Component::Normal(_)), None)) {
+            bail!("`{slug}` is not the name of a client");
+        }
         let file = self.0.join(slug).join("client.json");
         if !file.is_file() {
             bail!("no client `{slug}` in {}. See `shiprage client list`", self.0.display());
         }
-        read(&file)
+        Ok(Client { slug: slug.into(), ..read(&file)? })
     }
 
     pub fn note(&self, slug: &str, text: &str) -> Result<()> {
@@ -181,7 +192,7 @@ impl Studio {
         let given = now.demo_approved.is_some() && now.demo_approved != before.demo_approved;
         let last = if before.demo_approved.is_some() { Stage::Build } else { Stage::Demo };
         let far = now.stage > last.max(before.stage);
-        if !given && !far && now.slug == before.slug {
+        if !given && !far {
             return Ok(false);
         }
         // Only the stage is taken from a record that cannot be trusted.
