@@ -16,7 +16,7 @@
   <a href="https://nowrage.net/?utm_source=github&utm_medium=readme&utm_campaign=shiprage">Built by NowRage</a>
 </p>
 
-**shiprage** is a Claude Code plugin that does the work of a studio: the interview, the brand, the website and
+**shiprage** is a plugin for Claude Code and Codex that does the work of a studio: the interview, the brand, the website and
 everything the client receives at the end. You write one line, in your language. It asks what a studio would
 ask, shows a demo first, and builds the real thing once the client says yes.
 
@@ -370,7 +370,7 @@ Use `--fail-under 85` in CI to stop a regression before it reaches a client:
 | `shiprage map` | Technical map of a project; `--log` writes the changelog, `--pdf` prints the document |
 | `shiprage pack` | Brand kit: manual, logos, colours, mockups and ZIP |
 | `shiprage server` | Temporary access to a server, with a key that expires |
-| `shiprage night` | Works through approved clients, one Claude Code session each |
+| `shiprage night` | Works through approved clients, one Claude Code or Codex session each |
 | `shiprage sign` | Signs a site in the browser console, or finds the signature in a copy |
 | `shiprage setup` | Installs shiprage and connects it to Claude Code and Codex. Run it again to repair it |
 | `shiprage update` | Shows what is new in the latest version and installs it |
@@ -466,7 +466,7 @@ Yes, and you should know where. Sites are signed with a line in the browser cons
 <summary><b>How do I update it?</b></summary>
 <br>
 
-You will be told: the board in the terminal opens the changelog of a new version, and Claude Code mentions it when you start a session. Then run `shiprage update`. It installs only when you say yes, and compares the SHA-256 of the file first.
+You will be told: the board in the terminal opens the changelog of a new version, and Claude Code or Codex mentions it when you start a session. Then run `shiprage update`. It installs only when you say yes, and compares the SHA-256 of the file first.
 
 </details>
 

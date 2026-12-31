@@ -33,16 +33,21 @@ function checkPatch(patch) {
   // What comes before the first header has no file, and is looked at too.
   for (const part of patch.split(/^[ \t]*\*\*\*[ \t]*(?=(?:Add|Update|Delete) File:)/m)) {
     const lines = part.split(/\r?\n/);
-    const names = [/^(?:Add|Update) File:/.test(lines[0]) && lines[0], lines.find(l => /^\s*\*\*\*\s*Move to:/.test(l))];
-    const file = (names.filter(Boolean).pop() || '').replace(/^.*?:/, '').trim();
+    // Every name it could have. A local .env is only let through when there is no other.
+    const names = lines.filter((l, i) => i === 0 ? /^(?:Add|Update) File:/.test(l) : /^\s*\*\*\*\s*Move to:/.test(l)).map(l => l.replace(/^.*?:/, '').trim());
+    const file = names.find(n => !isLocalEnv(n)) ?? names[0] ?? '';
     checkEdit(file, lines.map(l => l.trim()).filter(l => l.startsWith('+')).map(l => l.slice(1)).join('\n'));
   }
 }
 
-function checkEdit(file, text) {
+// Local env files are where secrets belong; templates are not.
+function isLocalEnv(file) {
   const name = basename(file);
-  // Local env files are where secrets belong; templates are not.
-  if (/^\.env(\.|$)/.test(name) && !/\.(example|sample|template|dist)$/.test(name)) return;
+  return /^\.env(\.|$)/.test(name) && !/\.(example|sample|template|dist)$/.test(name);
+}
+
+function checkEdit(file, text) {
+  if (isLocalEnv(file)) return;
 
   const patterns = [
     ['Stripe live secret key', /\b(sk|rk)_live_[0-9a-zA-Z]{20,}\b/],

@@ -184,13 +184,8 @@ impl Studio {
         if !given && !far && now.slug == before.slug {
             return Ok(false);
         }
-        now.slug.clone_from(&before.slug);
-        if given {
-            now.demo_approved.clone_from(&before.demo_approved);
-        }
-        if far {
-            now.stage = last.max(before.stage);
-        }
+        // Only the stage is taken from a record that cannot be trusted.
+        now = Client { stage: if far { last.max(before.stage) } else { now.stage }, ..before.clone() };
         self.save(&now)?;
         Ok(true)
     }
@@ -199,8 +194,16 @@ impl Studio {
         let client = Client { updated: crate::today(), ..client.clone() };
         let file = self.0.join(&client.slug).join("client.json");
         // Replaced in one step: another agent may be reading the board right now.
-        let draft = file.with_extension("json.tmp");
-        std::fs::write(&draft, serde_json::to_string_pretty(&client)? + "\n")?;
+        // It must be a new file: a link left with this name would send the writing somewhere else.
+        let folder = self.0.join(&client.slug);
+        if std::fs::symlink_metadata(&folder)?.is_symlink() {
+            bail!("{} is a link, not a folder", folder.display());
+        }
+        let draft = file.with_extension(format!("json.{}.tmp", std::process::id()));
+        let _ = std::fs::remove_file(&draft);
+        let mut new = std::fs::OpenOptions::new().write(true).create_new(true).open(&draft)?;
+        std::io::Write::write_all(&mut new, (serde_json::to_string_pretty(&client)? + "\n").as_bytes())?;
+        drop(new);
         std::fs::rename(&draft, &file).with_context(|| format!("cannot write {}", file.display()))
     }
 }

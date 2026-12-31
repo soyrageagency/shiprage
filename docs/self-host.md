@@ -34,7 +34,7 @@ session uses your Claude plan or API credit: start with one client and look at t
 
 ## Safety
 
-- Sessions run in Claude Code's `auto` permission mode, without root, and can write only in `/work`.
+- Sessions run in Claude Code's `auto` permission mode, without root, and can write only in `/work`. The container does not include Codex yet.
 - `SHIPRAGE_PERMISSION_MODE=bypassPermissions` removes every question. The engine accepts it only inside the
   container. The container still has internet access, so do not put secrets in `/work`.
 - The demo ports listen on `127.0.0.1`. Look at them through an SSH tunnel, not by opening the firewall.

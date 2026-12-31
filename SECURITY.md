@@ -19,6 +19,10 @@ credit reporters in the release notes unless they prefer otherwise.
 - The hooks read the pending tool call from stdin.
 - Once a day, the board or the session hook asks `api.github.com` for the latest release of this repository. The
   request carries the version you have and nothing about you or your work. `SHIPRAGE_NO_UPDATE_CHECK=1` turns it off.
+- Releases are published only at https://github.com/soyrageagency/shiprage/releases, with the SHA-256 of each file and a
+  signature from GitHub: `gh attestation verify <file> --repo soyrageagency/shiprage`.
+- `shiprage setup` writes the program in its folder, the plugin in `~/.shiprage/plugin`, one line in PATH and, on
+  Windows, a Start menu entry. Claude Code and Codex are changed only with their own `plugin` commands.
 - `shiprage update` downloads a release only after a yes, and compares its SHA-256. Release notes are shown as
   plain text and are not passed to Claude.
 - The technical document is printed without scripts, without network and without access to other files.

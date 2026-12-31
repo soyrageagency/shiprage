@@ -234,8 +234,46 @@ pub fn run(studio: &Studio, opt: &Options, mut say: impl FnMut(&str)) -> Result<
     let stop = stop_asked()?;
     // Before the sessions, so that it is removed after they have ended.
     let watch = Watch::start()?;
-    let mut beat = Instant::now();
+    // As they were when the person left.
+    let before = studio.list()?;
     let mut report = format!("# Night of {}\n", crate::today());
+    // It returns with every session ended, also when something fails.
+    let done = work(studio, opt, &watch, &stop, &mut report, &mut say);
+    report.push_str(&settle(studio, &before));
+    if let Err(e) = &done {
+        let _ = write!(report, "\nThe night ended early: {e:#}\n");
+    }
+    report.push_str("\nNothing was sent, approved or published. Look at each demo before the client does.\n");
+    let file = studio.0.join("morning.md");
+    std::fs::write(&file, report)?;
+    done.map(|()| file)
+}
+
+/// Undoes what only a person may decide, in every client: a session can reach folders that are not its own.
+fn settle(studio: &Studio, before: &[Client]) -> String {
+    let mut text = String::new();
+    for client in before {
+        let said = match studio.undo_decisions(client) {
+            Ok(false) => continue,
+            Ok(true) => {
+                "A session wrote a decision that is yours to make. It has been undone; look at the folder".into()
+            }
+            Err(e) => format!("Its record could not be checked ({e:#}). Do not trust its stage or its approval"),
+        };
+        let _ = write!(text, "\n## Look at {}\n\n{said}.\n", client.name);
+    }
+    text
+}
+
+fn work(
+    studio: &Studio,
+    opt: &Options,
+    watch: &Watch,
+    stop: &AtomicBool,
+    report: &mut String,
+    say: &mut impl FnMut(&str),
+) -> Result<()> {
+    let mut beat = Instant::now();
     let mut queue = VecDeque::new();
     for (client, task) in plan(studio, &opt.only)? {
         match task {
@@ -255,8 +293,6 @@ pub fn run(studio: &Studio, opt: &Options, mut say: impl FnMut(&str)) -> Result<
         std::thread::sleep(Duration::from_millis(500));
         if stop.load(Ordering::Relaxed) {
             for r in running.drain(..) {
-                drop(r.session);
-                studio.undo_decisions(&r.client)?;
                 let _ = write!(
                     report,
                     "\n## {}\n\nCut short: the night was stopped. Log: `{}`\n",
@@ -285,19 +321,13 @@ pub fn run(studio: &Studio, opt: &Options, mut say: impl FnMut(&str)) -> Result<
                     continue;
                 }
             };
-            // What it left running could still write.
             drop(r.session);
-            let undone = if studio.undo_decisions(&r.client)? {
-                " It wrote a decision that is yours to make, and it has been undone: look at the client's folder."
-            } else {
-                ""
-            };
             let minutes = r.started.elapsed().as_secs() / 60;
             say(&format!("{}: {end} after {minutes} min", r.client.name));
             let text = std::fs::read_to_string(&r.log).unwrap_or_default();
             let _ = write!(
                 report,
-                "\n## {}\n\n{end}, {minutes} min.{undone} Log: `{}`\n\n{}\n",
+                "\n## {}\n\n{end}, {minutes} min. Log: `{}`\n\n{}\n",
                 r.client.name,
                 r.log.display(),
                 tail(&text)
@@ -305,10 +335,7 @@ pub fn run(studio: &Studio, opt: &Options, mut say: impl FnMut(&str)) -> Result<
         }
         running = still;
     }
-    report.push_str("\nNothing was sent, approved or published. Look at each demo before the client does.\n");
-    let file = studio.0.join("morning.md");
-    std::fs::write(&file, report)?;
-    Ok(file)
+    Ok(())
 }
 
 fn start(studio: &Studio, client: Client, task: &Task, opt: &Options) -> Result<Running> {
@@ -423,7 +450,8 @@ mod tests {
         let now = s.get("lola").unwrap();
         assert!(now.demo_approved.is_none() && now.stage == Stage::Demo);
         std::fs::write(root.join("lola/client.json"), "broken").unwrap();
-        assert!(s.undo_decisions(&before).unwrap() && s.get("lola").is_ok());
+        assert!(settle(&s, std::slice::from_ref(&before)).contains("## Look at Lola") && s.get("lola").is_ok());
+        assert_eq!(settle(&s, &[before]), "");
         std::fs::remove_dir_all(&root).unwrap();
     }
 
