@@ -140,6 +140,10 @@ struct NightArgs {
     #[arg(long, default_value = "auto", env = "SHIPRAGE_PERMISSION_MODE")]
     permission_mode: String,
 
+    /// Codex only: let the sessions use the network, for example to install packages
+    #[arg(long)]
+    network: bool,
+
     /// Show what would be done and stop
     #[arg(long)]
     dry_run: bool,
@@ -612,11 +616,15 @@ fn night(args: NightArgs) -> anyhow::Result<ExitCode> {
         return Ok(ExitCode::SUCCESS);
     }
     let agent = args.agent.or_else(Agent::preferred).context("install Claude Code or Codex first")?;
+    if agent == Agent::Codex && args.permission_mode != "auto" {
+        anyhow::bail!("--permission-mode is for Claude Code. Codex always works inside the client's folder");
+    }
     let opt = shiprage::night::Options {
         agent,
         jobs: args.jobs.into(),
         limit: Duration::from_secs(args.limit * 60),
         permission_mode: args.permission_mode,
+        network: args.network,
         plugin: args.plugin,
         only: args.clients,
     };

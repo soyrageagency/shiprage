@@ -124,6 +124,16 @@ pub async fn check() -> Result<State> {
     Ok(state)
 }
 
+/// The one that comes with Windows, by its whole path: by name, one left in the folder of a download could run.
+pub(crate) fn powershell() -> Result<PathBuf> {
+    let root = PathBuf::from(std::env::var_os("SystemRoot").context("SystemRoot is not set")?);
+    let path = root.join("System32").join("WindowsPowerShell").join("v1.0").join("powershell.exe");
+    if !path.is_absolute() || !path.is_file() {
+        bail!("cannot find PowerShell in {}", root.display());
+    }
+    Ok(path)
+}
+
 /// Puts the new version where this one is, with the installer of the repository, which compares the SHA-256
 /// and then runs `shiprage setup`, so Claude Code and Codex get the new plugin too.
 pub fn install(state: &State) -> Result<()> {
@@ -155,7 +165,7 @@ pub fn install(state: &State) -> Result<()> {
         std::fs::rename(&exe, &old).with_context(|| format!("cannot write in {}", folder.display()))?;
     }
     let mut command = if cfg!(windows) {
-        let mut c = Command::new("powershell");
+        let mut c = Command::new(powershell()?);
         c.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]);
         c
     } else {

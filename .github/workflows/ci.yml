@@ -72,7 +72,10 @@ jobs:
           corepack enable pnpm
           mkdir agents-test && cd agents-test && echo '{}' > package.json
           pnpm add --allow-build=@anthropic-ai/claude-code @openai/codex @anthropic-ai/claude-code
-          echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
+          # Windows programs do not read the paths of Git Bash.
+          bin="$PWD/node_modules/.bin"
+          if [ "$RUNNER_OS" = Windows ]; then bin="$(cygpath -w "$bin")"; fi
+          echo "$bin" >> "$GITHUB_PATH"
       - name: Set up twice, as an update does
         env:
           SHIPRAGE_DIR: ${{ runner.temp }}/shiprage bin

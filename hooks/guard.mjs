@@ -30,11 +30,12 @@ function checkSecrets() {
 }
 
 function checkPatch(patch) {
-  for (const part of patch.split(/^\*\*\* (?=(?:Add|Update) File: )/m).slice(1)) {
-    const [head, ...lines] = part.split('\n');
-    const moved = lines.find(l => l.startsWith('*** Move to: '));
-    const file = (moved ?? head).replace(/^.*?: /, '').trim();
-    checkEdit(file, lines.filter(l => l.startsWith('+')).map(l => l.slice(1)).join('\n'));
+  // What comes before the first header has no file, and is looked at too.
+  for (const part of patch.split(/^[ \t]*\*\*\*[ \t]*(?=(?:Add|Update|Delete) File:)/m)) {
+    const lines = part.split(/\r?\n/);
+    const names = [/^(?:Add|Update) File:/.test(lines[0]) && lines[0], lines.find(l => /^\s*\*\*\*\s*Move to:/.test(l))];
+    const file = (names.filter(Boolean).pop() || '').replace(/^.*?:/, '').trim();
+    checkEdit(file, lines.map(l => l.trim()).filter(l => l.startsWith('+')).map(l => l.slice(1)).join('\n'));
   }
 }
 

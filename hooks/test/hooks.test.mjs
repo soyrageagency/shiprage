@@ -27,6 +27,8 @@ test('secret guard in a Codex patch', () => {
   assert.equal(patch('*** Add File: src/pay.ts', `+const k = "${key}"`), 2);
   assert.equal(patch('*** Update File: .env', `+KEY=${key}`), 0);
   assert.equal(patch('*** Update File: .env', '+A=1', '*** Update File: src/a.ts', '@@', `+const k = "${key}"`), 2);
+  assert.equal(patch('*** Update File: .env', '+A=1', '  *** Update File: src/a.ts', '@@', `+const k = "${key}"`), 2);
+  assert.equal(patch(`+const k = "${key}"`), 2);
   assert.equal(patch('*** Update File: src/pay.ts', '@@', `-const k = "${key}"`, '+const k = env.KEY'), 0);
   assert.equal(patch('*** Update File: .env', '*** Move to: src/env.ts', `+KEY=${key}`), 2);
 });

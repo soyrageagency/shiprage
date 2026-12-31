@@ -27,6 +27,10 @@ Installing it no longer needs commands, and it works in Codex as well as in Clau
 ### Fixed
 - Installing on Windows keeps the variables in your PATH as they were.
 
+### Security
+- If a night session writes an approval or a launch in a client's record, it is undone and the morning page says so.
+- On Windows the installer and the updater use only the PowerShell that comes with the system.
+
 ## [0.1.1] - 2026-12-30
 
 A security fix for two features. Update if you use `shiprage night` or `shiprage server`.

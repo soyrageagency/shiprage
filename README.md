@@ -442,7 +442,7 @@ No. You write what you need in Claude Code or Codex, in your language, and answe
 The skills are the same files. Two differences in Codex: commands start with `$` instead of `/`, and the first time it
 asks you to approve the plugin's checks (they stop secrets and dangerous pushes; read them with `/hooks`). The board
 and `shiprage night` use Claude Code if you have both; `SHIPRAGE_AGENT=codex` changes it. Night work with Codex is new:
-start with one client.
+start with one client. There, a session writes only in that client's folder and has no network unless you add `--network`.
 
 </details>
 

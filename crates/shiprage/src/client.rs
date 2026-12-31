@@ -39,7 +39,7 @@ impl Stage {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Approval {
     pub by: String,
     /// Where the yes can be found: a message, an email, a call.
@@ -169,6 +169,30 @@ impl Studio {
             self.note(slug, &format!("stage: {}", serde_json::to_value(stage)?.as_str().unwrap_or_default()))?;
         }
         Ok(client)
+    }
+
+    /// After a session without a person: an approval or a launch that appeared in the record during it was not
+    /// given by anybody, whoever wrote it. Says whether something was put back.
+    pub(crate) fn undo_decisions(&self, before: &Client) -> Result<bool> {
+        let Ok(mut now) = self.get(&before.slug) else {
+            self.save(before)?;
+            return Ok(true);
+        };
+        let given = now.demo_approved.is_some() && now.demo_approved != before.demo_approved;
+        let last = if before.demo_approved.is_some() { Stage::Build } else { Stage::Demo };
+        let far = now.stage > last.max(before.stage);
+        if !given && !far && now.slug == before.slug {
+            return Ok(false);
+        }
+        now.slug.clone_from(&before.slug);
+        if given {
+            now.demo_approved.clone_from(&before.demo_approved);
+        }
+        if far {
+            now.stage = last.max(before.stage);
+        }
+        self.save(&now)?;
+        Ok(true)
     }
 
     fn save(&self, client: &Client) -> Result<()> {

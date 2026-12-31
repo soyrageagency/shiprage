@@ -212,7 +212,7 @@ $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Enviro
 $link.TargetPath = $env:SR_EXE
 $link.WorkingDirectory = $env:SR_WORK
 $link.Save()"#;
-    let out = std::process::Command::new("powershell")
+    let out = std::process::Command::new(crate::update::powershell()?)
         .args(["-NoProfile", "-NonInteractive", "-Command", script])
         .env("SR_DIR", dir)
         .env("SR_EXE", exe)
@@ -251,7 +251,7 @@ fn register(dir: &Path, _: &Path) -> Result<()> {
         };
         if !text.contains(&line) {
             let mut end = std::fs::OpenOptions::new().append(true).create(true).open(&file)?;
-            write!(end, "{}{line}\n", if text.is_empty() || text.ends_with('\n') { "" } else { "\n" })?;
+            writeln!(end, "{}{line}", if text.is_empty() || text.ends_with('\n') { "" } else { "\n" })?;
         }
     }
     Ok(())

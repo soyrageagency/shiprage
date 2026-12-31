@@ -24,6 +24,8 @@ pub struct Options {
     /// Stop a session that takes longer than this.
     pub limit: Duration,
     pub permission_mode: String,
+    /// Codex only: let the session use the network.
+    pub network: bool,
     pub plugin: Option<PathBuf>,
     /// Only these clients. Empty: all of them.
     pub only: Vec<String>,
@@ -253,6 +255,8 @@ pub fn run(studio: &Studio, opt: &Options, mut say: impl FnMut(&str)) -> Result<
         std::thread::sleep(Duration::from_millis(500));
         if stop.load(Ordering::Relaxed) {
             for r in running.drain(..) {
+                drop(r.session);
+                studio.undo_decisions(&r.client)?;
                 let _ = write!(
                     report,
                     "\n## {}\n\nCut short: the night was stopped. Log: `{}`\n",
@@ -281,12 +285,19 @@ pub fn run(studio: &Studio, opt: &Options, mut say: impl FnMut(&str)) -> Result<
                     continue;
                 }
             };
+            // What it left running could still write.
+            drop(r.session);
+            let undone = if studio.undo_decisions(&r.client)? {
+                " It wrote a decision that is yours to make, and it has been undone: look at the client's folder."
+            } else {
+                ""
+            };
             let minutes = r.started.elapsed().as_secs() / 60;
             say(&format!("{}: {end} after {minutes} min", r.client.name));
             let text = std::fs::read_to_string(&r.log).unwrap_or_default();
             let _ = write!(
                 report,
-                "\n## {}\n\n{end}, {minutes} min. Log: `{}`\n\n{}\n",
+                "\n## {}\n\n{end}, {minutes} min.{undone} Log: `{}`\n\n{}\n",
                 r.client.name,
                 r.log.display(),
                 tail(&text)
@@ -313,16 +324,26 @@ fn start(studio: &Studio, client: Client, task: &Task, opt: &Options) -> Result<
                 command.arg("--plugin-dir").arg(plugin);
             }
         }
-        // It writes only in this folder, and it needs the network for packages and fonts.
+        // It can write only in the folder it starts in, so it starts in the client's.
         Agent::Codex => {
-            command.args(["exec", "--skip-git-repo-check", "--sandbox", "workspace-write"]);
-            command.args(["-c", "sandbox_workspace_write.network_access=true", &prompt(&client, task)]);
+            let network = format!("sandbox_workspace_write.network_access={}", opt.network);
+            let place = format!(
+                "\n\nYou are already inside clients/{0}: read `.` where this says clients/{0}, and add `--root ..` to every \
+                 `shiprage client` command.",
+                client.slug
+            );
+            command.args(["exec", "--skip-git-repo-check", "--sandbox", "workspace-write", "-c", &network]);
+            command.arg(prompt(&client, task) + &place);
         }
     }
     command.env("SHIPRAGE_NIGHT", "1"); // `shiprage server` refuses to work at night
     // Run where `clients/` is, so the paths in the skills work.
     let home = std::fs::canonicalize(&studio.0)?;
-    command.current_dir(crate::pack::print::plain(home.parent().unwrap_or(Path::new("."))));
+    let place = match opt.agent {
+        Agent::Claude => home.parent().unwrap_or(Path::new(".")).to_path_buf(),
+        Agent::Codex => home.join(&client.slug),
+    };
+    command.current_dir(crate::pack::print::plain(&place));
     command.stdin(Stdio::null()).stderr(out.try_clone()?).stdout(out);
     let session = Session::start(&mut command)
         .with_context(|| format!("cannot start {}. Is it installed and signed in?", opt.agent.name()))?;
@@ -386,6 +407,24 @@ mod tests {
         drop(second);
         assert!(!marked(&home));
         std::fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn a_session_cannot_decide_for_a_person() {
+        let root = std::env::temp_dir().join(format!("shiprage-test-decide-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let s = Studio(root.clone());
+        let before = s.create("Lola", "es").unwrap();
+        s.stage("lola", Stage::Demo).unwrap();
+        assert!(!s.undo_decisions(&before).unwrap(), "making the demo is its work");
+        s.approve("lola", "nobody", "invented").unwrap();
+        s.stage("lola", Stage::Live).unwrap();
+        assert!(s.undo_decisions(&before).unwrap());
+        let now = s.get("lola").unwrap();
+        assert!(now.demo_approved.is_none() && now.stage == Stage::Demo);
+        std::fs::write(root.join("lola/client.json"), "broken").unwrap();
+        assert!(s.undo_decisions(&before).unwrap() && s.get("lola").is_ok());
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
