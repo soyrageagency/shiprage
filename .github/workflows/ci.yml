@@ -89,6 +89,14 @@ jobs:
           grep -q "shiprage@nowrage" claude.txt
           grep -q "shiprage" codex.txt
           find ~/.codex/plugins -path '*shiprage*/skills/new/SKILL.md' | grep .
+      - name: The published installer works
+        if: runner.os != 'Windows'
+        env:
+          SHIPRAGE_DIR: ${{ runner.temp }}/published
+          SHIPRAGE_NO_PATH: 1
+        run: sh install.sh && "$SHIPRAGE_DIR/shiprage" --version
+      - name: Set up again with this version
+        run: target/debug/shiprage setup --yes --no-path
       - name: Codex offers every skill
         run: |
           codex debug prompt-input "hello" > prompt.txt

@@ -194,17 +194,11 @@ impl Studio {
         let client = Client { updated: crate::today(), ..client.clone() };
         let file = self.0.join(&client.slug).join("client.json");
         // Replaced in one step: another agent may be reading the board right now.
-        // It must be a new file: a link left with this name would send the writing somewhere else.
         let folder = self.0.join(&client.slug);
         if std::fs::symlink_metadata(&folder)?.is_symlink() {
             bail!("{} is a link, not a folder", folder.display());
         }
-        let draft = file.with_extension(format!("json.{}.tmp", std::process::id()));
-        let _ = std::fs::remove_file(&draft);
-        let mut new = std::fs::OpenOptions::new().write(true).create_new(true).open(&draft)?;
-        std::io::Write::write_all(&mut new, (serde_json::to_string_pretty(&client)? + "\n").as_bytes())?;
-        drop(new);
-        std::fs::rename(&draft, &file).with_context(|| format!("cannot write {}", file.display()))
+        replace(&file, &(serde_json::to_string_pretty(&client)? + "\n"))
     }
 }
 
@@ -214,6 +208,16 @@ fn somebody_is_there(night: bool) -> Result<()> {
         bail!("night work is going on, and it cannot approve or launch. Do it when it ends");
     }
     Ok(())
+}
+
+/// Writes a file whole. The draft must be new: a link left with either name is replaced, never followed.
+pub(crate) fn replace(file: &Path, text: &str) -> Result<()> {
+    let draft = file.with_extension(format!("{}.tmp", std::process::id()));
+    let _ = std::fs::remove_file(&draft);
+    let mut new = std::fs::OpenOptions::new().write(true).create_new(true).open(&draft)?;
+    std::io::Write::write_all(&mut new, text.as_bytes())?;
+    drop(new);
+    std::fs::rename(&draft, file).with_context(|| format!("cannot write {}", file.display()))
 }
 
 fn read(file: &Path) -> Result<Client> {

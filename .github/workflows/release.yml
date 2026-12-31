@@ -15,8 +15,8 @@ jobs:
         include:
           - { target: x86_64-unknown-linux-musl, os: ubuntu-latest }
           - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
-          - { target: x86_64-apple-darwin, os: macos-latest }
-          - { target: aarch64-apple-darwin, os: macos-latest }
+          # Both on one machine: GitHub has few Macs, and a version waits for all of them.
+          - { target: aarch64-apple-darwin x86_64-apple-darwin, os: macos-latest }
           - { target: x86_64-pc-windows-msvc, os: windows-latest }
           - { target: aarch64-pc-windows-msvc, os: windows-11-arm }
     runs-on: ${{ matrix.os }}
@@ -24,7 +24,7 @@ jobs:
       run:
         shell: bash
     env:
-      TARGET: ${{ matrix.target }}
+      TARGETS: ${{ matrix.target }}
       # On Windows it must open on a computer that has nothing installed.
       CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
       CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
@@ -32,26 +32,28 @@ jobs:
       - uses: actions/checkout@v4
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y musl-tools
-      - run: rustup target add "$TARGET"
-      - run: cargo build --release --locked --target "$TARGET"
+      - run: rustup target add $TARGETS
+      - run: for t in $TARGETS; do cargo build --release --locked --target "$t"; done
       - name: Package
         run: |
-          name="shiprage-$TARGET"
-          cd "target/$TARGET/release"
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            asset="$name.zip"
-            7z a "$asset" shiprage.exe
-          else
-            asset="$name.tar.gz"
-            tar -czf "$asset" shiprage
-          fi
-          if command -v sha256sum >/dev/null; then sha256sum "$asset"; else shasum -a 256 "$asset"; fi > "$asset.sha256"
-          mkdir -p "$GITHUB_WORKSPACE/dist"
-          mv "$asset" "$asset.sha256" "$GITHUB_WORKSPACE/dist/"
-          # The one people download by hand: a single file to double-click. Windows on ARM runs it too.
-          if [ "$TARGET" = x86_64-pc-windows-msvc ]; then
-            cp shiprage.exe "$GITHUB_WORKSPACE/dist/shiprage-windows.exe"
-          fi
+          for TARGET in $TARGETS; do
+            name="shiprage-$TARGET"
+            cd "$GITHUB_WORKSPACE/target/$TARGET/release"
+            if [ "$RUNNER_OS" = "Windows" ]; then
+              asset="$name.zip"
+              7z a "$asset" shiprage.exe
+            else
+              asset="$name.tar.gz"
+              tar -czf "$asset" shiprage
+            fi
+            if command -v sha256sum >/dev/null; then sha256sum "$asset"; else shasum -a 256 "$asset"; fi > "$asset.sha256"
+            mkdir -p "$GITHUB_WORKSPACE/dist"
+            mv "$asset" "$asset.sha256" "$GITHUB_WORKSPACE/dist/"
+            # The one people download by hand: a single file to double-click. Windows on ARM runs it too.
+            if [ "$TARGET" = x86_64-pc-windows-msvc ]; then
+              cp shiprage.exe "$GITHUB_WORKSPACE/dist/shiprage-windows.exe"
+            fi
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}

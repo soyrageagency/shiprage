@@ -245,7 +245,7 @@ pub fn run(studio: &Studio, opt: &Options, mut say: impl FnMut(&str)) -> Result<
     }
     report.push_str("\nNothing was sent, approved or published. Look at each demo before the client does.\n");
     let file = studio.0.join("morning.md");
-    std::fs::write(&file, report)?;
+    crate::client::replace(&file, &report)?;
     done.map(|()| file)
 }
 
@@ -261,6 +261,23 @@ fn settle(studio: &Studio, before: &[Client]) -> String {
             Err(e) => format!("Its record could not be checked ({e:#}). Do not trust its stage or its approval"),
         };
         let _ = write!(text, "\n## Look at {}\n\n{said}.\n", client.name);
+    }
+    // Nobody opens a client at night, so one that has appeared starts from the beginning.
+    match studio.list() {
+        Ok(now) => {
+            for client in now.iter().filter(|c| before.iter().all(|b| b.slug != c.slug)) {
+                let start = Client { stage: Stage::Interview, demo_approved: None, ..client.clone() };
+                let undone = match studio.undo_decisions(&start) {
+                    Ok(_) => "It has no approval",
+                    Err(_) => "Do not trust its record",
+                };
+                let _ =
+                    write!(text, "\n## Look at {}\n\nThis client appeared during the night. {undone}.\n", client.name);
+            }
+        }
+        Err(e) => {
+            let _ = write!(text, "\nThe list of clients cannot be read: {e:#}\n");
+        }
     }
     text
 }
@@ -451,7 +468,12 @@ mod tests {
         assert!(now.demo_approved.is_none() && now.stage == Stage::Demo);
         std::fs::write(root.join("lola/client.json"), "broken").unwrap();
         assert!(settle(&s, std::slice::from_ref(&before)).contains("## Look at Lola") && s.get("lola").is_ok());
-        assert_eq!(settle(&s, &[before]), "");
+        assert_eq!(settle(&s, std::slice::from_ref(&before)), "");
+        s.create("Extra", "en").unwrap();
+        s.stage("extra", Stage::Demo).unwrap();
+        s.approve("extra", "nobody", "invented").unwrap();
+        assert!(settle(&s, &[before]).contains("appeared during the night"));
+        assert!(s.get("extra").unwrap().demo_approved.is_none());
         std::fs::remove_dir_all(&root).unwrap();
     }
 

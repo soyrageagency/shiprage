@@ -7,6 +7,9 @@ what goes into a release.
 
 ## [Unreleased]
 
+### Security
+- A client that appears during a night of work has no approval, and the morning page says so.
+
 ## [0.2.0] - 2026-12-31
 
 Installing it no longer needs commands, and it works in Codex as well as in Claude Code.
