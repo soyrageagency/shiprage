@@ -107,11 +107,18 @@ impl Studio {
 
     /// Names of the folders that hold a client, whether or not its record can be read.
     pub(crate) fn folders(&self) -> Result<Vec<String>> {
-        let Ok(entries) = std::fs::read_dir(&self.0) else { return Ok(Vec::new()) };
+        use std::io::ErrorKind::{NotADirectory, NotFound};
+        let entries = match std::fs::read_dir(&self.0) {
+            Ok(entries) => entries,
+            Err(e) if e.kind() == NotFound => return Ok(Vec::new()),
+            Err(e) => return Err(e).with_context(|| format!("cannot read {}", self.0.display())),
+        };
         let mut names = Vec::new();
         for entry in entries {
             let entry = entry?;
-            if entry.path().join("client.json").is_file() {
+            // A record that is there and cannot be read still counts.
+            let record = std::fs::metadata(entry.path().join("client.json"));
+            if !matches!(&record, Err(e) if matches!(e.kind(), NotFound | NotADirectory)) {
                 names.push(entry.file_name().to_string_lossy().into_owned());
             }
         }

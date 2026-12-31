@@ -264,6 +264,10 @@ fn settle(studio: &Studio, before: &[Client]) -> String {
     }
     // Nobody opens a client at night, so one that has appeared starts from the beginning.
     let folders = match studio.folders() {
+        Ok(folders) if folders.is_empty() && !before.is_empty() => {
+            text.push_str("\nThe folder of the clients is empty or has gone. Look for it before you go on.\n");
+            return text;
+        }
         Ok(folders) => folders,
         Err(e) => {
             let _ = write!(text, "\nThe folder of the clients cannot be read ({e:#}). Look at every approval.\n");
@@ -479,13 +483,18 @@ mod tests {
         std::fs::write(root.join("copy/client.json"), record.replace("\"extra\"", "\"../lola\"")).unwrap();
         std::fs::create_dir_all(root.join("torn")).unwrap();
         std::fs::write(root.join("torn/client.json"), "{").unwrap();
-        let said = settle(&s, &[s.get("lola").unwrap()]);
+        let before_all = s.get("lola").unwrap();
+        let said = settle(&s, std::slice::from_ref(&before_all));
         assert!(
             said.contains("## Look at copy") && said.contains("## Look at torn") && said.contains("cannot be read")
         );
         assert_eq!(s.get("copy").unwrap().slug, "copy");
         assert!(s.get("../lola").is_err() && s.get("").is_err());
         std::fs::remove_dir_all(&root).unwrap();
+        assert!(settle(&s, &[before_all]).contains("has gone"));
+        std::fs::write(&root, "a file").unwrap();
+        assert!(s.folders().is_err());
+        std::fs::remove_file(&root).unwrap();
     }
 
     #[test]
