@@ -1,9 +1,10 @@
 ---
+name: brand
 description: Create a brand kit and pack it for the client - guidelines PDF, logos in every size, colours, fonts, mockups and a ZIP
 argument-hint: [business name, notes or logo path]
 ---
 
-Create a brand kit for: $ARGUMENTS
+Create a brand kit for: what the user wrote with this request.
 
 Follow the `brand-kit` skill: questions with defaults, three ideas, the user's choice, the
 device, the logo and letter icon, a first scene to react to, the pieces, the manual,

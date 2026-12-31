@@ -63,8 +63,10 @@ fn newer(version: &str, current: &str) -> bool {
     matches!((number(version), number(current)), (Some(a), Some(b)) if a > b)
 }
 
-/// The notes are shown in a terminal: no control characters, and no more than a person reads.
+/// The notes are shown in a terminal: no control characters, no more than a person reads, and without the table
+/// of files that ends the page on GitHub.
 fn clean(notes: &str) -> String {
+    let notes = notes.split("\n## Files").next().unwrap_or_default();
     let lines = notes.lines().take(200).map(|l| l.chars().filter(|c| !c.is_control()).take(600).collect::<String>());
     lines.collect::<Vec<_>>().join("\n").trim().into()
 }
@@ -122,7 +124,8 @@ pub async fn check() -> Result<State> {
     Ok(state)
 }
 
-/// Puts the new version where this one is, with the installer of the repository, which compares the SHA-256.
+/// Puts the new version where this one is, with the installer of the repository, which compares the SHA-256
+/// and then runs `shiprage setup`, so Claude Code and Codex get the new plugin too.
 pub fn install(state: &State) -> Result<()> {
     if std::env::var_os("SHIPRAGE_CONTAINER").is_some() {
         bail!("shiprage is inside its container. Update it outside: git pull, then docker compose build");
@@ -170,12 +173,6 @@ pub fn install(state: &State) -> Result<()> {
     bail!("the update did not finish. You still have the version you had. By hand: {}", state.url());
 }
 
-/// The skills live in Claude Code and are updated by it. Says whether it did.
-pub fn plugin() -> bool {
-    let run = |args: &[&str]| crate::night::claude().args(args).status().is_ok_and(|s| s.success());
-    run(&["plugin", "marketplace", "update", "nowrage"]) && run(&["plugin", "update", "shiprage@nowrage"])
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -191,6 +188,7 @@ mod tests {
     #[test]
     fn notes_cannot_move_the_cursor_or_fill_the_screen() {
         assert_eq!(clean("### Added\r\n- \u{1b}[2Jone\u{7}\n"), "### Added\n- [2Jone");
+        assert_eq!(clean("- One\n\n## Files\n\n| a | b |"), "- One");
         assert_eq!(clean(&"x\n".repeat(900)).lines().count(), 200);
     }
 

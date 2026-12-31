@@ -40,9 +40,9 @@ const aboutClients = hasSite || /\b(client|cliente|clienta|kunde|proposal|propue
 let context = '';
 const designLink = /figma\.com\/(design|file|proto)\/|\.framer\.(website|app|ai)\b|framer\.com\/projects/.test(prompt);
 if (designLink) {
-  context = 'shiprage: the user shared a Figma or Framer design. Use /shiprage:from-design (design-import skill): tokens first, components, pages, then the craft gate; for Framer, scan before and after and show the comparison. Reply in the user\'s language.';
+  context = 'shiprage: the user shared a Figma or Framer design. Use the shiprage skill `from-design` (design-import skill): tokens first, components, pages, then the craft gate; for Framer, scan before and after and show the comparison. Reply in the user\'s language.';
 } else if (INTERVIEW.test(prompt) && aboutClients && !looksTechnical) {
-  context = 'shiprage: the user wants to be questioned about a client project. Use /shiprage:interview (client-interview skill): read what exists, ask in rounds with a recommended answer each, and write docs/interview.md. Build nothing yet. Reply in the user\'s language.';
+  context = 'shiprage: the user wants to be questioned about a client project. Use the shiprage skill `interview` (client-interview skill): read what exists, ask in rounds with a recommended answer each, and write docs/interview.md. Build nothing yet. Reply in the user\'s language.';
 } else if (hasSite && !looksTechnical && MAKE.some(w => prompt.includes(w))) {
   context = [
     'shiprage: the user is asking for a website in plain words. Follow the shiprage workflow instead of jumping to code:',
@@ -52,7 +52,7 @@ if (designLink) {
     'Reply in the language the user wrote in. Ask which languages the site needs. Never invent figures, reviews or logos.',
   ].join(' ');
 } else if (hasSite && CHECK.some(w => prompt.includes(w)) && /https?:\/\/|\b[a-z0-9-]+\.[a-z]{2,}\b/.test(prompt)) {
-  context = 'shiprage: the user wants a website checked. Use /shiprage:scan (the shiprage scan engine) and explain the results in their language, most important fixes first.';
+  context = 'shiprage: the user wants a website checked. Use the shiprage skill `scan` (the shiprage scan engine) and explain the results in their language, most important fixes first.';
 }
 
 if (context) {

@@ -1,6 +1,6 @@
 [package]
 name = "shiprage"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Fast website audit: security, performance, SEO, accessibility and AI-search readiness."
@@ -34,4 +34,4 @@ zip = { version = "7.3.0", default-features = false, features = ["deflate"] }
 signal-hook = { version = "0.3.18", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_Threading"] }

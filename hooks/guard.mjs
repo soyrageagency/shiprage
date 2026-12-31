@@ -4,8 +4,8 @@
 //   node guard.mjs secrets   (Write | Edit | MultiEdit)
 //   node guard.mjs git       (Bash)
 //
-// Claude Code passes the tool call as JSON on stdin. Exit code 2 blocks the call
-// and the message on stderr is shown to Claude, so it can correct course.
+// Claude Code and Codex pass the tool call as JSON on stdin. Exit code 2 blocks the call and the
+// message on stderr is shown to the agent, so it can correct course.
 
 import { execFileSync } from 'node:child_process';
 import { basename } from 'node:path';
@@ -24,12 +24,25 @@ process.exit(0);
 // --- secrets -----------------------------------------------------------------
 // High-confidence formats only. A guard that cries wolf gets disabled.
 function checkSecrets() {
-  const file = tool.file_path ?? '';
+  // Codex edits files with a patch: each file in it is looked at as one edit.
+  if (input.tool_name === 'apply_patch') return checkPatch(String(tool.command ?? ''));
+  checkEdit(tool.file_path ?? '', [tool.content, tool.new_string, ...(tool.edits ?? []).map(e => e.new_string)].filter(Boolean).join('\n'));
+}
+
+function checkPatch(patch) {
+  for (const part of patch.split(/^\*\*\* (?=(?:Add|Update) File: )/m).slice(1)) {
+    const [head, ...lines] = part.split('\n');
+    const moved = lines.find(l => l.startsWith('*** Move to: '));
+    const file = (moved ?? head).replace(/^.*?: /, '').trim();
+    checkEdit(file, lines.filter(l => l.startsWith('+')).map(l => l.slice(1)).join('\n'));
+  }
+}
+
+function checkEdit(file, text) {
   const name = basename(file);
   // Local env files are where secrets belong; templates are not.
   if (/^\.env(\.|$)/.test(name) && !/\.(example|sample|template|dist)$/.test(name)) return;
 
-  const text = [tool.content, tool.new_string, ...(tool.edits ?? []).map(e => e.new_string)].filter(Boolean).join('\n');
   const patterns = [
     ['Stripe live secret key', /\b(sk|rk)_live_[0-9a-zA-Z]{20,}\b/],
     ['AWS access key', /\bAKIA[0-9A-Z]{16}\b/],

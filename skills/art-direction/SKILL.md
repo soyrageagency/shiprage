@@ -104,6 +104,8 @@ in `references/components.md`. A component that keeps its original style is a fo
 6. Build the remaining sections, with a review after each one. Run `shiprage study localhost:4321 -o docs/self-study` and check
    that the site follows its own rules: families, sizes, one easing, colour shares, weight.
 
+If no agent has that name, start a subagent with the instructions in `agents/design-reviewer.md` of the plugin folder (two levels above this skill).
+
 ## Stop signs
 
 Start the section again if you see: a centred headline over a gradient; three equal cards with

@@ -51,6 +51,49 @@ jobs:
           node-version: 22
       - run: node --test hooks/test/hooks.test.mjs
 
+  # Installs both programs for real and lets shiprage connect itself. No account is needed for that.
+  setup:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cargo build --locked
+      - name: Install Codex and Claude Code
+        run: |
+          corepack enable pnpm
+          mkdir agents-test && cd agents-test && echo '{}' > package.json
+          pnpm add --allow-build=@anthropic-ai/claude-code @openai/codex @anthropic-ai/claude-code
+          echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Set up twice, as an update does
+        env:
+          SHIPRAGE_DIR: ${{ runner.temp }}/shiprage bin
+        run: |
+          target/debug/shiprage setup --yes --no-path
+          "$SHIPRAGE_DIR/shiprage" setup --yes --no-path
+      - name: Both have the plugin
+        run: |
+          claude plugin list | tee claude.txt
+          codex plugin list | tee codex.txt
+          grep -q "shiprage@nowrage" claude.txt
+          grep -q "shiprage" codex.txt
+          find ~/.codex/plugins -path '*shiprage*/skills/new/SKILL.md' | grep .
+      - name: Codex offers every skill
+        run: |
+          codex debug prompt-input "hello" > prompt.txt
+          for skill in skills/*/; do
+            grep -q "shiprage:$(basename "$skill")" prompt.txt || { echo "missing: $skill"; missing=1; }
+          done
+          test -z "${missing:-}"
+
   container:
     runs-on: ubuntu-latest
     steps:

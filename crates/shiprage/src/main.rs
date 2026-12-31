@@ -2,7 +2,9 @@ use std::io::{IsTerminal, Write};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
+use anyhow::Context as _;
 use clap::{Args, Parser, Subcommand};
+use shiprage::agent::Agent;
 use shiprage::{Config, audit, parse_target, report};
 
 /// Toolkit for shipping client websites. Used by the shiprage Claude Code plugin.
@@ -55,10 +57,19 @@ enum Command {
     },
     /// Put the maker's mark in the browser console of a demo or a site, or find it in a copy
     Sign(SignArgs),
-    /// Work through the clients while you sleep, one Claude Code session for each
+    /// Work through the clients while you sleep, one Claude Code or Codex session for each
     Night(NightArgs),
     /// Temporary access to a client's server: a key that expires by itself, never a password
     Server(ServerArgs),
+    /// Install shiprage on this computer and connect it to Claude Code and Codex. Run it again to repair it
+    Setup {
+        /// Do not ask before starting
+        #[arg(short, long)]
+        yes: bool,
+        /// Leave PATH and the Start menu as they are
+        #[arg(long)]
+        no_path: bool,
+    },
     /// Show what is new in the latest version and install it
     Update {
         /// Only show it
@@ -121,6 +132,10 @@ struct NightArgs {
     #[arg(long, default_value_t = 180, value_name = "MIN")]
     limit: u64,
 
+    /// Who does the work. Default: SHIPRAGE_AGENT, or the first that is installed
+    #[arg(long, value_enum)]
+    agent: Option<Agent>,
+
     /// Claude Code permission mode
     #[arg(long, default_value = "auto", env = "SHIPRAGE_PERMISSION_MODE")]
     permission_mode: String,
@@ -133,7 +148,7 @@ struct NightArgs {
     #[arg(long, default_value = "clients", value_name = "DIR")]
     root: std::path::PathBuf,
 
-    /// Folder of the shiprage plugin, when it is not installed in Claude Code
+    /// Folder of the shiprage plugin, when it is not installed in Claude Code (Codex always uses the installed one)
     #[arg(long, env = "SHIPRAGE_PLUGIN", value_name = "DIR")]
     plugin: Option<std::path::PathBuf>,
 }
@@ -364,6 +379,9 @@ async fn main() -> ExitCode {
         };
     }
     let Some(command) = cli.command else {
+        if shiprage::setup::double_clicked() {
+            return shiprage::setup::welcome().map_or(ExitCode::from(2), |()| ExitCode::SUCCESS);
+        }
         if !std::io::stdout().is_terminal() {
             eprintln!("shiprage: the studio needs a terminal. See `shiprage --help` for commands");
             return ExitCode::from(2);
@@ -389,6 +407,9 @@ async fn main() -> ExitCode {
         Command::Sign(args) => sign(args).await,
         Command::Night(args) => night(args),
         Command::Server(args) => server(args),
+        Command::Setup { yes, no_path } => {
+            shiprage::setup::run(&shiprage::setup::Options { yes, no_path }).map(|()| ExitCode::SUCCESS)
+        }
         Command::Update { check, yes } => update(check, yes).await,
     };
     match result {
@@ -590,7 +611,9 @@ fn night(args: NightArgs) -> anyhow::Result<ExitCode> {
         }
         return Ok(ExitCode::SUCCESS);
     }
+    let agent = args.agent.or_else(Agent::preferred).context("install Claude Code or Codex first")?;
     let opt = shiprage::night::Options {
+        agent,
         jobs: args.jobs.into(),
         limit: Duration::from_secs(args.limit * 60),
         permission_mode: args.permission_mode,
@@ -649,9 +672,6 @@ async fn update(check: bool, yes: bool) -> anyhow::Result<ExitCode> {
         }
     }
     shiprage::update::install(&state)?;
-    if !shiprage::update::plugin() {
-        println!("Now update the plugin in Claude Code: /plugin marketplace update nowrage");
-    }
     Ok(ExitCode::SUCCESS)
 }
 

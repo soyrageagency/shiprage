@@ -49,7 +49,7 @@ pub fn stage_meaning(stage: Stage, es: bool) -> &'static str {
 pub fn after(step: Step, es: bool) -> &'static str {
     match step {
         Step::Interview | Step::Questions(_) => {
-            t(es, "Claude makes a demo with those answers.", "Claude hace una demo con esas respuestas.")
+            t(es, "The AI makes a demo with those answers.", "La IA hace una demo con esas respuestas.")
         }
         Step::MakeDemo => t(es, "You look at it and send it to the client.", "La miras y se la envías al cliente."),
         Step::ReviewDemo => t(
@@ -59,8 +59,8 @@ pub fn after(step: Step, es: bool) -> &'static str {
         ),
         Step::Answer(_) => t(
             es,
-            "If they say yes, press a. If they want changes, press c and tell Claude.",
-            "Si dice que sí, pulsa a. Si quiere cambios, pulsa c y díselo a Claude.",
+            "If they say yes, press a. If they want changes, press c and tell the AI.",
+            "Si dice que sí, pulsa a. Si quiere cambios, pulsa c y díselo a la IA.",
         ),
         Step::StartSite | Step::Build => t(
             es,
@@ -265,8 +265,8 @@ pub fn todo(card: &Card, es: bool) -> String {
         ),
         Step::StartSite => t(
             es,
-            "The client said yes. Start the real site with Claude.",
-            "El cliente ha dicho que sí. Empieza la web real con Claude.",
+            "The client said yes. Start the real site with the AI.",
+            "El cliente ha dicho que sí. Empieza la web real con la IA.",
         ),
         Step::Interview => t(
             es,
@@ -284,7 +284,7 @@ pub fn todo(card: &Card, es: bool) -> String {
             "La web real está en marcha. Se puede seguir ahora o esta noche.",
         ),
         Step::Build => {
-            t(es, "The real site is under way. Go on with Claude.", "La web real está en marcha. Sigue con Claude.")
+            t(es, "The real site is under way. Go on with the AI.", "La web real está en marcha. Sigue con la IA.")
         }
         Step::Answer(0) => t(es, "The client got the demo today.", "El cliente ha recibido la demo hoy."),
         Step::Answer(1) => {
@@ -472,12 +472,12 @@ pub struct Action {
 pub fn actions(card: &Card, es: bool) -> Vec<Action> {
     let action = |key: char, label: &str, hint| {
         let short = match key {
-            'c' => t(es, "Claude Code, with this client loaded", "Claude Code, con este cliente cargado"),
+            'c' => t(es, "The AI, with this client loaded", "La IA, con este cliente cargado"),
             's' => t(es, "goes to the next stage", "pasa a la fase siguiente"),
             'a' => t(es, "unlocks the real site", "desbloquea la web real"),
             'i' => t(es, "ten short questions", "diez preguntas cortas"),
             'e' => t(es, "notes the date", "apunta la fecha"),
-            'm' => t(es, "Claude reads it next time", "Claude la lee la próxima vez"),
+            'm' => t(es, "The AI reads it next time", "La IA la lee la próxima vez"),
             _ if card.demo.is_some() => t(es, "in your browser", "en tu navegador"),
             _ => t(es, "everything is in there", "ahí está todo"),
         };
@@ -489,8 +489,8 @@ pub fn actions(card: &Card, es: bool) -> Vec<Action> {
             t(es, en, es_),
             t(
                 es,
-                "Opens Claude Code with this client loaded. When you leave it you come back here.",
-                "Abre Claude Code con este cliente cargado. Al salir vuelves aquí.",
+                "Opens Claude Code or Codex with this client loaded. When you leave it you come back here.",
+                "Abre Claude Code o Codex con este cliente cargado. Al salir vuelves aquí.",
             ),
         )
     };
@@ -535,10 +535,10 @@ pub fn actions(card: &Card, es: bool) -> Vec<Action> {
                     "Diez preguntas. Lo que no sepas, déjalo en blanco: queda para preguntárselo al cliente.",
                 ),
             ),
-            claude("Do the interview with Claude", "Hacer la entrevista con Claude"),
+            claude("Do the interview with the AI", "Hacer la entrevista con la IA"),
         ],
         Step::Questions(_) => {
-            let mut all = vec![claude("Settle the open questions with Claude", "Cerrar las preguntas con Claude")];
+            let mut all = vec![claude("Settle the open questions with the AI", "Cerrar las preguntas con la IA")];
             if card.answers.is_some() {
                 let here = action(
                     'i',
@@ -550,11 +550,11 @@ pub fn actions(card: &Card, es: bool) -> Vec<Action> {
             all
         }
         Step::MakeDemo if card.client.stage == Stage::Interview => vec![
-            claude("Make the demo with Claude", "Hacer la demo con Claude"),
+            claude("Make the demo with the AI", "Hacer la demo con la IA"),
             next("Move on to the direction", "Pasar a la dirección"),
         ],
         Step::MakeDemo => vec![
-            claude("Make the demo with Claude", "Hacer la demo con Claude"),
+            claude("Make the demo with the AI", "Hacer la demo con la IA"),
             next("The demo is already made", "La demo ya está hecha"),
         ],
         Step::ReviewDemo => {
@@ -571,34 +571,34 @@ pub fn actions(card: &Card, es: bool) -> Vec<Action> {
             match card.demo {
                 Some(_) => {
                     all.insert(0, open());
-                    all.push(claude("Ask Claude for changes", "Pedir cambios a Claude"));
+                    all.push(claude("Ask the AI for changes", "Pedir cambios a la IA"));
                 }
-                None => all.insert(0, claude("See the demo with Claude", "Ver la demo con Claude")),
+                None => all.insert(0, claude("See the demo with the AI", "Ver la demo con la IA")),
             }
             all
         }
-        Step::Answer(_) => vec![yes(), claude("Ask Claude for changes", "Pedir cambios a Claude")],
+        Step::Answer(_) => vec![yes(), claude("Ask the AI for changes", "Pedir cambios a la IA")],
         Step::StartSite => vec![
-            claude("Start the real site with Claude", "Empezar la web real con Claude"),
+            claude("Start the real site with the AI", "Empezar la web real con la IA"),
             next("The real site has started", "La web real ya está empezada"),
         ],
         Step::Build => vec![
-            claude("Go on with the site in Claude", "Seguir con la web en Claude"),
+            claude("Go on with the site with the AI", "Seguir la web con la IA"),
             next("The site is finished", "La web está terminada"),
         ],
         Step::Launch => vec![
-            claude("Check it and launch with Claude", "Revisarla y publicarla con Claude"),
+            claude("Check it and launch with the AI", "Revisarla y publicarla con la IA"),
             next("It is already published", "Ya está publicada"),
         ],
-        Step::Follow => vec![claude("Handoff and follow-up with Claude", "Entrega y seguimiento con Claude")],
+        Step::Follow => vec![claude("Handoff and follow-up with the AI", "Entrega y seguimiento con la IA")],
     };
     all.push(action(
         'm',
         t(es, "Write a note", "Apuntar una nota"),
         t(
             es,
-            "A taste, a promise, a correction. Claude reads it next time.",
-            "Un gusto, una promesa, una corrección. Claude la lee la próxima vez.",
+            "A taste, a promise, a correction. The AI reads it next time.",
+            "Un gusto, una promesa, una corrección. La IA la lee la próxima vez.",
         ),
     ));
     if !all.iter().any(|a| a.key == 'o') {

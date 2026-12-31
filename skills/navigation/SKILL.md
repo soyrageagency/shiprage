@@ -10,6 +10,8 @@ surprising thing on the site: found at once, read at once, closed at once.
 
 The kit is in `${CLAUDE_PLUGIN_ROOT}/ui/nav`. Open `index.html` through any local server to see all of it.
 
+If `${CLAUDE_PLUGIN_ROOT}` is not a real path here, the plugin folder is two levels above this skill's folder.
+
 ## 1. Choose by need
 
 | Need | Pattern | On a computer | On a phone |
@@ -54,3 +56,5 @@ the direction (a stapled slip for grapa, a ticket for a cinema), never as an orn
 
 At 360, 390, 820 and 1440 px: closed, open, scrolled, with the longest name in every language of the site.
 Then with the keyboard only, and with reduced motion. `design-reviewer` looks at it open and closed.
+
+If no agent has that name, start a subagent with the instructions in `agents/design-reviewer.md` of the plugin folder (two levels above this skill).

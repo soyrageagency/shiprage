@@ -8,8 +8,8 @@
     {
       "name": "shiprage",
       "source": "./",
-      "description": "Build client websites end to end with Claude Code, from brief to launch."
+      "description": "Build client websites end to end with Claude Code or Codex, from brief to launch."
     }
   ],
-  "description": "Free Claude Code plugins by NowRage for building and shipping client websites."
+  "description": "Free plugins for Claude Code and Codex by NowRage for building and shipping client websites."
 }

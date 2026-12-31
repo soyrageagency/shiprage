@@ -62,6 +62,8 @@ they already have. If none is good enough, say so, with the yearly price.
 5. Sign it: `shiprage sign <folder>` puts the maker's record in the Dockerfile, the compose file and a
    comment of the database. Say so in the handoff.
 
+If `${CLAUDE_PLUGIN_ROOT}` is not a real path here, the plugin folder is two levels above this skill's folder.
+
 ## 4. Document
 
 Write `docs/security.md` from `references/security.md`, in the client's language, and run

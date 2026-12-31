@@ -29,40 +29,60 @@ ask, shows a demo first, and builds the real thing once the client says yes.
   </picture>
 </h2>
 
-In Claude Code:
+shiprage works inside **Claude Code** or **Codex**. Have one of them installed, then:
 
-```text
-/plugin marketplace add soyrageagency/shiprage
-/plugin install shiprage@nowrage
-```
-
-That is all you need to start. Ask for a brand or a website in plain words, or run a command:
-
-```text
-/shiprage:new a hair salon with bookings
-/shiprage:brand a ceramics workshop in Lisbon
-/shiprage:scan yourclient.com
-```
-
-### The engine
-
-The first scan offers to install the engine for you. To install it yourself:
-
-| System | Command |
+| | |
 |---|---|
-| macOS, Linux | `curl -fsSL https://raw.githubusercontent.com/soyrageagency/shiprage/main/install.sh \| sh` |
-| Windows | `irm https://raw.githubusercontent.com/soyrageagency/shiprage/main/install.ps1 \| iex` |
-| With Rust | `cargo install --git https://github.com/soyrageagency/shiprage shiprage` |
+| **Windows** | **[Download shiprage](https://github.com/soyrageagency/shiprage/releases/latest/download/shiprage-windows.exe)**, double-click it and press Enter |
+| **macOS, Linux** | Paste this in the terminal: `curl -fsSL https://raw.githubusercontent.com/soyrageagency/shiprage/main/install.sh \| sh` |
 
-The scripts download the binary for your platform from this repository's
-[releases](https://github.com/soyrageagency/shiprage/releases) and check its SHA-256 before installing.
+It finds Claude Code and Codex and connects itself to the ones you have. Then open either and write what you need,
+in your own words and language:
+
+```text
+a website for a hair salon called Lola
+```
+
+> **Windows says "Windows protected your PC"?** It does that with programs that have no paid certificate, and this one
+> has none yet. Choose *More info*, then *Run anyway*. If you prefer to check the file first, see
+> [is this the original?](#is-this-the-original)
+
+<details>
+<summary><b>Other ways to install</b></summary>
+<br>
+
+| | |
+|---|---|
+| Windows, from PowerShell | `irm https://raw.githubusercontent.com/soyrageagency/shiprage/main/install.ps1 \| iex` |
+| With Rust | `cargo install --git https://github.com/soyrageagency/shiprage shiprage`, then `shiprage setup` |
+| Only the plugin, Claude Code | `/plugin marketplace add soyrageagency/shiprage`, then `/plugin install shiprage@nowrage` |
+| Only the plugin, Codex | `codex plugin marketplace add soyrageagency/shiprage`, then `codex plugin add shiprage@nowrage` |
+
+`shiprage setup` can be run again at any time: it repairs the installation, or connects a program you installed later.
+
+</details>
+
+### Is this the original?
+
+shiprage is published only at **github.com/soyrageagency/shiprage**. Every
+[release](https://github.com/soyrageagency/shiprage/releases) lists the SHA-256 of its files, and GitHub signs them.
+If you got shiprage somewhere else, compare it before you open it:
+
+| | |
+|---|---|
+| SHA-256, Windows | `Get-FileHash shiprage-windows.exe` |
+| SHA-256, macOS and Linux | `shasum -a 256 <file>` |
+| GitHub's signature | `gh attestation verify <file> --repo soyrageagency/shiprage` |
+
+A copy can publish its own SHA-256, so compare with the list **on this page's releases**. The signature cannot be
+copied: it only passes if the file was built here. Files are signed from 0.2.0.
 
 ### Four ways to use it
 
 | | For |
 |---|---|
-| **Talk** | Say what you need in Claude Code, in any language. No command to remember |
-| **Commands** | `/shiprage:new`, `/shiprage:clients`, `/shiprage:deploy` and [ten more](#commands) |
+| **Talk** | Say what you need in Claude Code or Codex, in any language. No command to remember |
+| **Commands** | `/shiprage:new`, `/shiprage:clients`, `/shiprage:deploy` and [ten more](#commands). In Codex they start with `$`: `$shiprage:new` |
 | **Terminal** | `shiprage` with nothing else opens a board with every client, its stage and what comes next |
 | **Server** | A Docker container that works through approved jobs at night and leaves a [report for the morning](docs/self-host.md) |
 
@@ -72,9 +92,9 @@ The scripts download the binary for your platform from this repository's
 |---|---|
 
 The board speaks English and Spanish, on Windows, macOS and Linux. **More languages are coming soon.** In Claude Code
-you can already write in yours.
+and Codex you can already write in yours.
 
-When there is a new version, the board opens its changelog and Claude Code mentions it. `shiprage update` installs it.
+When there is a new version, the board opens its changelog and Claude Code or Codex mentions it. `shiprage update` installs it.
 
 <h2 id="websites">
   <picture>
@@ -352,6 +372,7 @@ Use `--fail-under 85` in CI to stop a regression before it reaches a client:
 | `shiprage server` | Temporary access to a server, with a key that expires |
 | `shiprage night` | Works through approved clients, one Claude Code session each |
 | `shiprage sign` | Signs a site in the browser console, or finds the signature in a copy |
+| `shiprage setup` | Installs shiprage and connects it to Claude Code and Codex. Run it again to repair it |
 | `shiprage update` | Shows what is new in the latest version and installs it |
 
 ### Real screenshots
@@ -410,7 +431,18 @@ Yes. There is no paid version and no limit of clients. What you make with it is 
 <summary><b>Do I need to know how to code?</b></summary>
 <br>
 
-No. You write what you need in Claude Code, in your language, and answer questions. The engine is a prebuilt program.
+No. You write what you need in Claude Code or Codex, in your language, and answer questions. The engine is a prebuilt program.
+
+</details>
+
+<details>
+<summary><b>Does it work the same in Claude Code and in Codex?</b></summary>
+<br>
+
+The skills are the same files. Two differences in Codex: commands start with `$` instead of `/`, and the first time it
+asks you to approve the plugin's checks (they stop secrets and dangerous pushes; read them with `/hooks`). The board
+and `shiprage night` use Claude Code if you have both; `SHIPRAGE_AGENT=codex` changes it. Night work with Codex is new:
+start with one client.
 
 </details>
 

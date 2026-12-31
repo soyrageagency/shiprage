@@ -1,9 +1,10 @@
 ---
+name: from-design
 description: Build the site from a Figma file or a Framer site, then prove it is faster with a before/after scan
 argument-hint: <figma.com or Framer URL>
 ---
 
-Build a website from this design: $ARGUMENTS
+Build a website from this design: what the user wrote with this request.
 
 Use the `design-import` skill.
 

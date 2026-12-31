@@ -1,9 +1,10 @@
 ---
+name: launch
 description: Pre-launch gate and go-live checklist for a client website, then the post-launch follow-up plan
 argument-hint: <preview URL> [live domain]
 ---
 
-Prepare the launch for: $ARGUMENTS
+Prepare the launch for: what the user wrote with this request.
 
 Follow the `launch-gate` skill step by step:
 

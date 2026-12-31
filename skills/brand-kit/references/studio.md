@@ -4,6 +4,8 @@
 that draws the SVG also builds the sign, the packaging and the wall behind it, so the pieces
 match by construction.
 
+If that is not a real path here, the plugin folder is three levels above this file.
+
 Needs Blender 4.2 or newer and Python 3.10+ (`fontTools` only for `draw.outline`). Ask before
 installing anything. If the user does not want Blender, skip the scenes.
 

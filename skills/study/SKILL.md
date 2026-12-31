@@ -1,9 +1,10 @@
 ---
+name: study
 description: Study reference websites - captures, typography, colour, motion and weight - and turn them into rules for this project
 argument-hint: <url> [more urls]
 ---
 
-Study these references: $ARGUMENTS
+Study these references: what the user wrote with this request.
 
 1. Run `shiprage study <urls> -o docs/references`. If the binary is missing, offer the install
    options from `/shiprage:scan`.

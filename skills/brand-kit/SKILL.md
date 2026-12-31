@@ -48,6 +48,8 @@ competitor's name: does it still work? If the second answer is yes, the idea is 
    `design-reviewer` agent look at the PDF and the scenes, and fix what it finds. Then tell
    the user where the ZIP is, what it contains and what is still missing.
 
+If no agent has that name, start a subagent with the instructions in `agents/design-reviewer.md` of the plugin folder (two levels above this skill).
+
 Show the user a first image early. A direction rejected after one scene costs little.
 
 ## What makes it look cheap

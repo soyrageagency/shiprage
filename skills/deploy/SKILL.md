@@ -21,6 +21,7 @@ in `docs/decisions.md`.
 ## The server
 
 `${CLAUDE_PLUGIN_ROOT}/templates/server` has the files. The steps, sizes and checks are in `references/vps.md`.
+If `${CLAUDE_PLUGIN_ROOT}` is not a real path here, the plugin folder is two levels above this skill's folder.
 
 1. `harden.sh`: user with SSH key, no root, no passwords, firewall, automatic updates, Docker.
 2. The site behind Caddy; with a backend, `templates/booking/deploy` as the model (`backend` skill).
@@ -36,7 +37,8 @@ user creates the server, pays it and keeps the keys.
 Never ask for a password or a private key, and do not use one that appears in the chat. The user runs
 `shiprage server open <client> user@host` in their own terminal; it gives a key that expires by itself. Work with
 `shiprage server run <client> -- <command>` and finish with `shiprage server close <client>`. On the server itself the
-target is `local`, and `sudo` asks the user. Read `references/access.md` first. The whole route: `/shiprage:deploy`.
+target is `local`, and `sudo` asks the user. Read `references/access.md` first. To put an approved site in
+production, follow `references/route.md` step by step: it says where to stop and wait for the user.
 
 ## Security headers
 

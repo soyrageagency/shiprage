@@ -1,4 +1,4 @@
-# Installs the shiprage scan engine from this repository's GitHub releases.
+# Installs shiprage and connects it to Claude Code and Codex, from this repository's GitHub releases.
 #   irm https://raw.githubusercontent.com/soyrageagency/shiprage/main/install.ps1 | iex
 # Options (environment): $env:SHIPRAGE_VERSION = "v0.1.0"; $env:SHIPRAGE_DIR = "$env:LOCALAPPDATA\shiprage\bin"
 $ErrorActionPreference = "Stop"
@@ -26,12 +26,12 @@ try {
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
     Copy-Item (Join-Path $tmp "shiprage.exe") (Join-Path $dir "shiprage.exe") -Force
 
-    $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-    if (-not ($userPath -split ";" | Where-Object { $_ -eq $dir })) {
-        [Environment]::SetEnvironmentVariable("Path", "$userPath;$dir", "User")
-        Write-Host "Added $dir to your user PATH. Open a new terminal to use it."
-    }
-    & (Join-Path $dir "shiprage.exe") --version
+    # The program does the rest: PATH, Start menu, Claude Code and Codex. Versions before 0.2.0 have no setup.
+    $exe = Join-Path $dir "shiprage.exe"
+    $env:SHIPRAGE_DIR = $dir
+    & $exe --version
+    if ((& $exe --help) -match "^\s+setup\s") { & $exe setup --yes }
+    else { Write-Host "Installed in $dir. Add that folder to your PATH." }
 }
 finally {
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue

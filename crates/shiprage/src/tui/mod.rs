@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use ratatui::backend::TestBackend;
 use ratatui::crossterm::event::{
     self, DisableBracketedPaste, EnableBracketedPaste, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers,
@@ -20,10 +20,11 @@ use ratatui::crossterm::execute;
 use ratatui::widgets::ListState;
 use ratatui::{DefaultTerminal, Terminal};
 
+use crate::agent::Agent;
 use crate::client::{Stage, Studio};
 use crate::interview::QUESTIONS;
-use crate::night::claude;
 use crate::update::State;
+pub(crate) use state::spanish;
 use state::{Card, STAGES, Who, stage_name};
 
 /// How often the board looks at the folder again: an agent may be working on it.
@@ -121,7 +122,7 @@ const WAYS: [Way; 4] = [
 enum After {
     Nothing,
     Quit,
-    Claude,
+    Agent,
     Update,
 }
 
@@ -136,11 +137,7 @@ pub fn run(root: PathBuf, plugin: Option<PathBuf>) -> Result<()> {
     let done = app.main(&mut terminal, &news);
     stop();
     if let (Ok(true), Some(news)) = (&done, &app.news) {
-        crate::update::install(news)?;
-        if !crate::update::plugin() {
-            println!("{} /plugin marketplace update nowrage", app.t("In Claude Code:", "En Claude Code:"));
-        }
-        return Ok(());
+        return crate::update::install(news);
     }
     if done.is_ok() {
         println!(
@@ -262,8 +259,8 @@ impl App {
             match after {
                 Ok(After::Quit) => return Ok(false),
                 Ok(After::Update) => return Ok(true),
-                Ok(After::Claude) => {
-                    self.message = self.claude(terminal).err().map(|e| format!("{e:#}")).unwrap_or_default();
+                Ok(After::Agent) => {
+                    self.message = self.agent(terminal).err().map(|e| format!("{e:#}")).unwrap_or_default();
                     self.load()?;
                 }
                 Ok(After::Nothing) => {}
@@ -441,7 +438,7 @@ impl App {
         let (slug, stage, approved) =
             (card.client.slug.clone(), card.client.stage, card.client.demo_approved.is_some());
         match c {
-            'c' => return Ok(After::Claude),
+            'c' => return Ok(After::Agent),
             'i' => {
                 let answers = card.answers.clone();
                 let spanish = self.spanish;
@@ -455,7 +452,7 @@ impl App {
             'm' => self.ask(
                 Purpose::Note,
                 vec![(
-                    self.t("What should Claude remember next time?", "¿Qué debe recordar Claude la próxima vez?"),
+                    self.t("What should the AI remember next time?", "¿Qué debe recordar la IA la próxima vez?"),
                     self.t(
                         "A taste, a promise, a correction. Never passwords.",
                         "Un gusto, una promesa, una corrección. Nunca contraseñas.",
@@ -585,24 +582,25 @@ impl App {
         Ok(())
     }
 
-    /// Hands the terminal to Claude Code and takes it back afterwards.
-    fn claude(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
+    /// Hands the terminal to Claude Code or Codex and takes it back afterwards.
+    fn agent(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
         let Some(card) = self.selected() else { return Ok(()) };
-        let mut command = claude();
-        if let Some(plugin) = &self.plugin {
+        let Some(agent) = Agent::preferred() else {
+            bail!(self.t(
+                "Install Claude Code (https://code.claude.com) or Codex (https://developers.openai.com/codex), then: shiprage setup",
+                "Instala Claude Code (https://code.claude.com) o Codex (https://developers.openai.com/codex) y luego: shiprage setup",
+            ))
+        };
+        let mut command = agent.command();
+        if let Some(plugin) = self.plugin.as_ref().filter(|_| agent == Agent::Claude) {
             command.arg("--plugin-dir").arg(plugin);
         }
-        command.arg(format!("/shiprage:clients {}", card.client.slug));
+        command.arg(agent.resume(&card.client.slug));
         stop();
         let done = command.status();
         *terminal = start();
         terminal.clear()?;
-        done.map(|_| ()).map_err(|_| {
-            anyhow::anyhow!(self.t(
-                "Claude Code is not installed. Get it at https://code.claude.com",
-                "Claude Code no está instalado. Descárgalo en https://code.claude.com",
-            ))
-        })
+        done.map(|_| ()).with_context(|| format!("cannot open {}", agent.name()))
     }
 
     fn waiting_for_you(&self) -> bool {
@@ -688,7 +686,7 @@ mod tests {
 
         press(&mut app, KeyCode::Enter).unwrap();
         for size in [(100, 30), (80, 24), (40, 12)] {
-            assert!(screen(&mut app, size.0, size.1).contains("Ver la demo con Claude"), "{size:?}");
+            assert!(screen(&mut app, size.0, size.1).contains("Ver la demo con la IA"), "{size:?}");
         }
         press(&mut app, KeyCode::Down).unwrap();
         press(&mut app, KeyCode::Enter).unwrap();
@@ -701,7 +699,7 @@ mod tests {
         assert!(app.form.is_some());
         press(&mut app, KeyCode::Esc).unwrap();
         assert_eq!(press(&mut app, KeyCode::Esc).unwrap(), After::Nothing);
-        assert_eq!(press(&mut app, KeyCode::Char('c')).unwrap(), After::Claude);
+        assert_eq!(press(&mut app, KeyCode::Char('c')).unwrap(), After::Agent);
         assert_eq!(press(&mut app, KeyCode::Char('q')).unwrap(), After::Quit);
         std::fs::remove_dir_all(&root).unwrap();
     }

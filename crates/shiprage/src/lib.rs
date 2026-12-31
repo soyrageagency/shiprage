@@ -3,6 +3,7 @@
 //!
 //! The binary in `main.rs` is a thin CLI over [`audit`].
 
+pub mod agent;
 pub mod checks;
 pub mod client;
 pub mod crawl;
@@ -18,6 +19,7 @@ pub mod phone;
 pub mod report;
 pub mod robots;
 pub mod server;
+pub mod setup;
 pub mod shot;
 pub mod sign;
 pub mod slop;

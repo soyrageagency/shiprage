@@ -1,4 +1,4 @@
-//! Works through the clients while nobody is watching. One Claude Code session per client, a few
+//! Works through the clients while nobody is watching. One Claude Code or Codex session per client, a few
 //! at a time, each with a log; in the morning there is one page to read.
 //!
 //! It only does work a person has already decided: a demo once the interview is closed, the real
@@ -14,10 +14,12 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 
+use crate::agent::Agent;
 use crate::client::{Client, Stage, Studio};
 use crate::interview::open_questions;
 
 pub struct Options {
+    pub agent: Agent,
     pub jobs: usize,
     /// Stop a session that takes longer than this.
     pub limit: Duration,
@@ -303,31 +305,28 @@ fn start(studio: &Studio, client: Client, task: &Task, opt: &Options) -> Result<
     std::fs::create_dir_all(&folder)?;
     let log = folder.join(format!("{}.log", crate::today()));
     let out = std::fs::File::create(&log)?;
-    let mut command = claude();
-    command.args(["-p", &prompt(&client, task), "--permission-mode", &opt.permission_mode]);
-    command.env("SHIPRAGE_NIGHT", "1"); // `shiprage server` refuses to work at night
-    if let Some(plugin) = &opt.plugin {
-        command.arg("--plugin-dir").arg(plugin);
+    let mut command = opt.agent.command();
+    match opt.agent {
+        Agent::Claude => {
+            command.args(["-p", &prompt(&client, task), "--permission-mode", &opt.permission_mode]);
+            if let Some(plugin) = &opt.plugin {
+                command.arg("--plugin-dir").arg(plugin);
+            }
+        }
+        // It writes only in this folder, and it needs the network for packages and fonts.
+        Agent::Codex => {
+            command.args(["exec", "--skip-git-repo-check", "--sandbox", "workspace-write"]);
+            command.args(["-c", "sandbox_workspace_write.network_access=true", &prompt(&client, task)]);
+        }
     }
+    command.env("SHIPRAGE_NIGHT", "1"); // `shiprage server` refuses to work at night
     // Run where `clients/` is, so the paths in the skills work.
     let home = std::fs::canonicalize(&studio.0)?;
     command.current_dir(crate::pack::print::plain(home.parent().unwrap_or(Path::new("."))));
     command.stdin(Stdio::null()).stderr(out.try_clone()?).stdout(out);
-    let session =
-        Session::start(&mut command).context("cannot start Claude Code. Is `claude` installed and signed in?")?;
+    let session = Session::start(&mut command)
+        .with_context(|| format!("cannot start {}. Is it installed and signed in?", opt.agent.name()))?;
     Ok(Running { client, session, started: Instant::now(), log })
-}
-
-/// Claude Code, wherever it was installed from.
-pub fn claude() -> Command {
-    let named = std::env::var_os("SHIPRAGE_CLAUDE");
-    if let Some(path) = named {
-        return Command::new(path);
-    }
-    let paths = std::env::var_os("PATH").unwrap_or_default();
-    let names: &[&str] = if cfg!(windows) { &["claude.exe", "claude.cmd"] } else { &["claude"] };
-    let found = std::env::split_paths(&paths).flat_map(|p| names.iter().map(move |n| p.join(n))).find(|p| p.is_file());
-    Command::new(found.unwrap_or_else(|| "claude".into()))
 }
 
 pub fn check_mode(mode: &str) -> Result<()> {

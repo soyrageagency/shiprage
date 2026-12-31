@@ -109,7 +109,7 @@ fn track(stage: Stage, widths: [usize; 6]) -> Vec<Span<'static>> {
 fn who(who: Who, es: bool) -> Span<'static> {
     match who {
         Who::You => Span::styled(t(es, " Your turn ", " Te toca a ti "), Style::new().fg(Color::Black).bg(YELLOW)),
-        Who::Tonight => t(es, "Claude can do it", "Lo puede hacer Claude").bold(),
+        Who::Tonight => t(es, "The AI can do it", "Lo puede hacer la IA").bold(),
         Who::Client => t(es, "Waiting for the client", "Esperando al cliente").bold(),
         Who::Nobody => t(es, "Published", "Publicadas").bold(),
     }
@@ -397,8 +397,8 @@ impl App {
         }
         if let Some((done, words)) = &card.night {
             facts.push(match (done, es) {
-                (true, true) => "Anoche Claude terminó su parte. El resumen está en morning.md".into(),
-                (true, false) => "Claude finished its part last night. The summary is in morning.md".into(),
+                (true, true) => "Anoche la IA terminó su parte. El resumen está en morning.md".into(),
+                (true, false) => "The AI finished its part last night. The summary is in morning.md".into(),
                 (false, true) => "Anoche el trabajo se quedó a medias. El motivo está en morning.md".into(),
                 (false, false) => format!("Last night's work {words}. More in morning.md"),
             });
@@ -443,7 +443,7 @@ impl App {
                 "You open a client and answer ten questions about their business.",
                 "Abres un cliente y respondes diez preguntas sobre su negocio.",
             ),
-            t(es, "Claude makes a demo. You show it to the client.", "Claude hace una demo. Se la enseñas al cliente."),
+            t(es, "The AI makes a demo. You show it to the client.", "La IA hace una demo. Se la enseñas al cliente."),
             t(
                 es,
                 "When they say yes, the real site is built. You decide when to publish it.",
@@ -472,7 +472,7 @@ impl App {
         let title = |text: &'static str| Line::from(text).bold();
         let all: [(&str, &str); 11] = [
             ("n", t(es, "new client", "cliente nuevo")),
-            ("c", t(es, "open in Claude", "abrir en Claude")),
+            ("c", t(es, "open the AI", "abrir la IA")),
             ("i", t(es, "interview", "entrevista")),
             ("m", t(es, "write a note", "apuntar una nota")),
             ("e", t(es, "demo sent", "demo enviada")),
@@ -522,7 +522,7 @@ impl App {
             (who(Who::Client, es), t(es, "They have to answer.", "Tiene que contestar.")),
             (
                 who(Who::Tonight, es),
-                t(es, "Claude can go on alone: shiprage night", "Claude puede seguir solo: shiprage night"),
+                t(es, "The AI can go on alone: shiprage night", "La IA puede seguir sola: shiprage night"),
             ),
         ];
         for (mark, text) in marks {
@@ -723,8 +723,8 @@ impl App {
         let tip = if self.form.is_none() && self.page.is_none() && !self.cards.is_empty() {
             t(
                 es,
-                "You can also just ask Claude Code: \"how are my clients doing?\"",
-                "También puedes preguntarle a Claude Code: «¿cómo van mis clientes?»",
+                "You can also just ask Claude Code or Codex: \"how are my clients doing?\"",
+                "También puedes preguntarle a Claude Code o a Codex: «¿cómo van mis clientes?»",
             )
         } else {
             ""
@@ -776,9 +776,9 @@ fn credit(width: usize, news: Option<&str>, es: bool) -> Line<'static> {
 fn talk(width: usize, es: bool) -> Vec<Line<'static>> {
     let text = t(
         es,
-        "Or without this screen: open Claude Code and say \"a new website for Lola's hair salon\". It is the same \
+        "Or without this screen: open Claude Code or Codex and say \"a new website for Lola's hair salon\". It is the same \
          work, in the same folders.",
-        "O sin esta pantalla: abre Claude Code y dile «una web nueva para la peluquería de Lola». Es el mismo \
+        "O sin esta pantalla: abre Claude Code o Codex y dile «una web nueva para la peluquería de Lola». Es el mismo \
          trabajo, en las mismas carpetas.",
     );
     wrap(text, width).into_iter().map(Line::from).collect()

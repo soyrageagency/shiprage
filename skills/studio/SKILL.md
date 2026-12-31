@@ -76,4 +76,6 @@ Only when the user asks for work on more than one client.
    composition or idea. If they do, send one back.
 6. Show the user one board: `client list`, plus a capture and the pending question for each.
 
+If no agent has that name, start a subagent with the instructions in `agents/client-builder.md` of the plugin folder (two levels above this skill).
+
 Agents never approve a demo, contact a client, publish or change another client's folder.

@@ -13,6 +13,8 @@ Run it on every deliverable. Write the result to `docs/gate/<yyyy-mm-dd>-<page-o
 Pages and brand kits also need a `READY` from the `design-reviewer` agent.
 Any FAIL blocks delivery until fixed or explicitly waived by the user in writing.
 
+If no agent has that name, start a subagent with the instructions in `agents/design-reviewer.md` of the plugin folder (two levels above this skill).
+
 ## The rules
 
 Rule IDs are stable so reports and reviews can cite them.

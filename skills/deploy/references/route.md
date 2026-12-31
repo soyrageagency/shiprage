@@ -1,11 +1,6 @@
----
-description: Put an approved website in production on a VPS, with temporary access that closes at the end
-argument-hint: <client> [user@host | local]
----
+# The route to production
 
-Deploy to production: $ARGUMENTS
-
-Follow the `deploy` skill, with `references/access.md` for the access and `references/vps.md` for the server.
+Read `access.md` for the access and `vps.md` for the server.
 Never ask for a password, a private key or a sudo password. Stop where it says **stop**.
 
 1. **Ready?** `shiprage client show <client>`: the demo is approved and the stage is `launch`. `docs/gate/` has a
@@ -25,6 +20,8 @@ Never ask for a password, a private key or a sudo password. Stop where it says *
    shiprage server run <client> -- sh -c 'cat > harden.sh' < "${CLAUDE_PLUGIN_ROOT}/templates/server/harden.sh"
    shiprage server run <client> -- bash harden.sh deploy "<public key>"
    ```
+
+   The plugin folder is three levels above this file, if that variable is not a real path here.
 
    It installs that key for `deploy`, forbids root and passwords, and so ends this access as well. The user keeps a
    root session of their own open until `ssh deploy@host` works in another window. Then

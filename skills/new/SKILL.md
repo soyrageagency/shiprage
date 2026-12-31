@@ -1,9 +1,10 @@
 ---
+name: new
 description: Start a client website - interview, words, direction and a demo; the real site after the client approves
 argument-hint: [client name, notes, or current site URL]
 ---
 
-Start a client website. Input from the user: $ARGUMENTS
+Start a client website. Input from the user: what the user wrote with this request.
 
 Work in this order. Stop for the user's answer where it says **stop**.
 

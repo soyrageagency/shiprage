@@ -1,17 +1,17 @@
 ---
+name: scan
 description: Audit any website (security, speed, SEO, accessibility, AI search, AI slop) and get a prioritised fix list in plain language
 argument-hint: <url> [--crawl]
 allowed-tools: Bash(shiprage:*), Bash(shiprage.exe:*), Bash(sh:*), Bash(powershell:*), Read, Write
 ---
 
-Audit the website the user gave: $ARGUMENTS
+Audit the website the user gave: what the user wrote with this request.
 
 1. Check the engine is installed: run `shiprage --version`.
-   - If it is missing, explain in one sentence that shiprage uses a small free binary, then
-     offer to install it with the official script from this repository and wait for a yes:
-     - macOS / Linux: `sh -c "$(curl -fsSL https://raw.githubusercontent.com/soyrageagency/shiprage/main/install.sh)"`
+   - If it is missing, explain in one sentence that shiprage uses a small free program, then offer to install it
+     with the official script from this repository and wait for a yes. It also connects Claude Code and Codex:
+     - macOS / Linux: `curl -fsSL https://raw.githubusercontent.com/soyrageagency/shiprage/main/install.sh | sh`
      - Windows: `powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/soyrageagency/shiprage/main/install.ps1 | iex"`
-     - With Rust installed: `cargo install --git https://github.com/soyrageagency/shiprage shiprage`
 2. Run the scan. Without a URL, ask for one. Crawl by default for a whole site unless the user
    asked for a single page:
    `shiprage scan <url> --crawl --max-pages 50 --json -o shiprage-report.json`

@@ -1,9 +1,10 @@
 ---
+name: interview
 description: Be interviewed about a client project, one decision at a time, with a recommended answer for each
 argument-hint: [client, notes, URL or plan] [quick | full | grill]
 ---
 
-Interview the user about: $ARGUMENTS
+Interview the user about: what the user wrote with this request.
 
 Follow the `client-interview` skill. Read the material and any existing `docs/` first, say what you
 already know, then ask in rounds of up to four, each question with a recommended answer. Update

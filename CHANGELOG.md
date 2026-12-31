@@ -7,6 +7,26 @@ what goes into a release.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
+Installing it no longer needs commands, and it works in Codex as well as in Claude Code.
+
+### Highlights
+- Windows: download one file, double-click it and press Enter. macOS and Linux: one line.
+- shiprage works in Codex, with the same skills.
+
+### Added
+- `shiprage setup` installs shiprage, finds Claude Code and Codex and connects itself to the ones you have. It needs
+  no git, and running it again repairs the installation.
+- The board and `shiprage night` can work with Codex: `SHIPRAGE_AGENT=codex`, or `shiprage night --agent codex`.
+- Every release lists the SHA-256 of its files and GitHub signs them, so you can tell the original from a copy.
+
+### Changed
+- The commands are now skills. In Claude Code they are called as before; in Codex, `$shiprage:new`.
+
+### Fixed
+- Installing on Windows keeps the variables in your PATH as they were.
+
 ## [0.1.1] - 2026-12-30
 
 A security fix for two features. Update if you use `shiprage night` or `shiprage server`.

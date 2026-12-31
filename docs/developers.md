@@ -19,9 +19,9 @@ claude --plugin-dir .                      # Claude Code with your copy of the p
 
 ```mermaid
 flowchart LR
-  U[Person] --> C[Claude Code]
+  U[Person] --> C[Claude Code or Codex]
   U --> T[Terminal]
-  C --> P["Plugin<br>skills, commands, agents, hooks"]
+  C --> P["Plugin<br>skills, agents, hooks"]
   P -->|runs| E["Engine<br>crates/shiprage"]
   T --> E
   E --> F[("clients/")]
@@ -36,7 +36,7 @@ When you doubt where something goes: if it can be tested, it belongs in the engi
 
 | Folder | What is there |
 |---|---|
-| `skills/`, `commands/`, `agents/` | What Claude reads |
+| `skills/`, `agents/` | What the AI reads, in Claude Code and in Codex |
 | `hooks/` | Node scripts without dependencies, with their tests |
 | `crates/shiprage/src/` | The engine |
 | `ui/nav/` | Navigation kit |
@@ -58,7 +58,7 @@ When you doubt where something goes: if it can be tested, it belongs in the engi
 | `shot`, `study`, `phone` | The installed browser, driven through its debugging protocol |
 | `server` | Temporary SSH access |
 | `tui/` | The board: `state.rs` decides, `view.rs` draws |
-| `update` | Looks for a new release |
+| `setup`, `agent`, `update` | Installs itself and the plugin it carries inside, finds Claude Code and Codex, looks for a new release |
 
 ## Checks
 
@@ -89,8 +89,10 @@ A rule that gives false alarms is worse than no rule. When in doubt, make it a n
 
 ### A skill or a command
 
-A folder in `skills/` with a `SKILL.md`, or a file in `commands/`. The `description` decides when Claude loads
-it: write the words people really use. Every instruction must be something that can be checked at the end.
+A folder in `skills/` with a `SKILL.md`. It is a skill and a command at once: `/shiprage:name` in Claude Code,
+`$shiprage:name` in Codex. Do not use `commands/` or `$ARGUMENTS`: Codex leaves them out without saying so. When a skill
+needs an agent or a file of the plugin, say where it is for the program that does not know. The `description` decides
+when the skill is loaded: write the words people really use. Every instruction must be something that can be checked at the end.
 Long material goes to `references/`, which is read only when needed.
 
 ### A look for the technical document

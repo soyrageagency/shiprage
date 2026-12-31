@@ -25,6 +25,9 @@ jobs:
         shell: bash
     env:
       TARGET: ${{ matrix.target }}
+      # On Windows it must open on a computer that has nothing installed.
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+      CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
     steps:
       - uses: actions/checkout@v4
       - if: runner.os == 'Linux'
@@ -45,6 +48,10 @@ jobs:
           if command -v sha256sum >/dev/null; then sha256sum "$asset"; else shasum -a 256 "$asset"; fi > "$asset.sha256"
           mkdir -p "$GITHUB_WORKSPACE/dist"
           mv "$asset" "$asset.sha256" "$GITHUB_WORKSPACE/dist/"
+          # The one people download by hand: a single file to double-click. Windows on ARM runs it too.
+          if [ "$TARGET" = x86_64-pc-windows-msvc ]; then
+            cp shiprage.exe "$GITHUB_WORKSPACE/dist/shiprage-windows.exe"
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}
@@ -56,9 +63,13 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ github.ref_name }}
+      REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -72,4 +83,21 @@ jobs:
           test "$(jq -r .version .claude-plugin/plugin.json)" = "$version"
           awk -v v="$version" 'index($0, "## [" v "]") == 1 { on = 1; next } /^## \[/ { on = 0 } on' CHANGELOG.md > notes.md
           test -s notes.md
+      - name: List the SHA-256 of every file
+        run: |
+          (cd dist && sha256sum *.exe *.zip *.tar.gz > SHA256SUMS && sha256sum --check --quiet *.sha256)
+          {
+            printf '\n## Files\n\n'
+            printf '| System | Do this |\n|---|---|\n'
+            printf '| **Windows** | Download [`shiprage-windows.exe`](https://github.com/%s/releases/download/%s/shiprage-windows.exe) and double-click it |\n' "$REPO" "$TAG"
+            printf '| **macOS, Linux** | `curl -fsSL https://raw.githubusercontent.com/%s/main/install.sh \| sh` |\n' "$REPO"
+            printf '\n<details>\n<summary><b>Is this the original?</b> SHA-256 of every file</summary>\n\n'
+            printf 'shiprage is published only at https://github.com/%s. A copy with another SHA-256 is not ours.\n\n' "$REPO"
+            printf '```text\n'; cat dist/SHA256SUMS; printf '```\n\n'
+            printf 'GitHub also signs every file. This says whether it was built here, even if it comes from another website:\n\n'
+            printf '```bash\ngh attestation verify shiprage-windows.exe --repo %s\n```\n\n</details>\n' "$REPO"
+          } >> notes.md
+      - uses: actions/attest@v4
+        with:
+          subject-checksums: dist/SHA256SUMS
       - run: gh release create "$TAG" dist/* --draft --verify-tag --title "shiprage $TAG" --notes-file notes.md

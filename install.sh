@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs the shiprage scan engine from this repository's GitHub releases.
+# Installs shiprage and connects it to Claude Code and Codex, from this repository's GitHub releases.
 #   curl -fsSL https://raw.githubusercontent.com/soyrageagency/shiprage/main/install.sh | sh
 # Options (environment): SHIPRAGE_VERSION=v0.1.0  SHIPRAGE_DIR=$HOME/.local/bin
 set -eu
@@ -48,6 +48,11 @@ tar -xzf "${tmp}/${asset}" -C "$tmp"
 mkdir -p "$dir"
 install -m 0755 "${tmp}/shiprage" "${dir}/shiprage"
 
+# Versions before 0.2.0 have no setup.
+if "${dir}/shiprage" setup --help >/dev/null 2>&1; then
+  SHIPRAGE_DIR="$dir" "${dir}/shiprage" setup --yes || true
+  exit 0
+fi
 echo "Installed $("${dir}/shiprage" --version) to ${dir}/shiprage"
 case ":$PATH:" in
   *":$dir:"*) ;;

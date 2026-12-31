@@ -6,6 +6,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends cmake g++ make 
 COPY Cargo.toml Cargo.lock ./
 COPY install.sh install.ps1 ./
 COPY crates crates
+# The program carries the plugin inside.
+COPY .claude-plugin .claude-plugin
+COPY agents agents
+COPY hooks hooks
+COPY skills skills
+COPY studio studio
+COPY templates templates
+COPY ui ui
 RUN cargo build --release --locked && strip target/release/shiprage
 
 FROM node:24-trixie-slim
@@ -17,7 +25,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=engine /src/target/release/shiprage /usr/local/bin/shiprage
 COPY .claude-plugin /opt/shiprage/.claude-plugin
 COPY agents /opt/shiprage/agents
-COPY commands /opt/shiprage/commands
 COPY hooks /opt/shiprage/hooks
 COPY skills /opt/shiprage/skills
 COPY studio /opt/shiprage/studio

@@ -8,6 +8,12 @@ description: Hand a finished website over to the client - access inventory, how 
 The client should be able to run their site without calling you, and want to call you anyway.
 Write `docs/handoff.md` in the client's language, for a non-technical reader.
 
+## Before writing
+
+Read `docs/brief.md`, `docs/blueprint.md`, `docs/decisions.md` and the latest reports in `docs/gate/`. Collect every
+`[CLIENT: …]` and `[REVIEW: …]` marker left in the code into "Open items". Scan the live site again and attach the
+result. At the end, show the user the sections that need them: prices, maintenance offer, who owns each access.
+
 ## Contents
 
 1. **What you have.** One paragraph: the site, the main pages, what it is built to do (from

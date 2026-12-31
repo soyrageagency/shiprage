@@ -22,6 +22,15 @@ test('secret guard', () => {
   assert.equal(run('guard', ['secrets'], write('src/a.ts', 'export const a = 1')).status, 0);
 });
 
+test('secret guard in a Codex patch', () => {
+  const patch = (...lines) => run('guard', ['secrets'], { tool_name: 'apply_patch', tool_input: { command: ['*** Begin Patch', ...lines, '*** End Patch'].join('\n') } }).status;
+  assert.equal(patch('*** Add File: src/pay.ts', `+const k = "${key}"`), 2);
+  assert.equal(patch('*** Update File: .env', `+KEY=${key}`), 0);
+  assert.equal(patch('*** Update File: .env', '+A=1', '*** Update File: src/a.ts', '@@', `+const k = "${key}"`), 2);
+  assert.equal(patch('*** Update File: src/pay.ts', '@@', `-const k = "${key}"`, '+const k = env.KEY'), 0);
+  assert.equal(patch('*** Update File: .env', '*** Move to: src/env.ts', `+KEY=${key}`), 2);
+});
+
 test('branch guard', () => {
   assert.equal(run('guard', ['git'], bash('git push --force origin main')).status, 2);
   assert.equal(run('guard', ['git'], bash('git push origin +main')).status, 2);
